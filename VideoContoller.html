@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Видео плеер | YouTube, Vimeo, файлы + чат</title>
+    <title>Видео плеер | YouTube, Rutube, VK, Vimeo, файлы + чат</title>
     <style>
         * {
             margin: 0;
@@ -32,7 +32,7 @@
 
         .player-card {
             flex: 1;
-            background: rgba(255, 255, 255, 0.75);
+            background: rgba(15, 23, 42, 0.75);
             backdrop-filter: blur(4px);
             border-radius: 2rem;
             box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -249,16 +249,14 @@
             position: relative;
         }
         
-        /* Стили для обычного video элемента */
         video {
             width: 100%;
             display: block;
             aspect-ratio: 16 / 9;
             background-color: #020617;
-            object-fit: contain; /* сохраняет пропорции, но без черных полос сверху/снизу – контейнер точно 16/9 */
+            object-fit: contain;
         }
         
-        /* Адаптивный iframe-контейнер – идеальное заполнение */
         .iframe-container {
             position: relative;
             width: 100%;
@@ -383,20 +381,19 @@
         <div class="header">
             <div>
                 <h1>🎬 Универсальный плеер</h1>
-                <p>YouTube, Vimeo, Dailymotion или прямая ссылка на MP4/WebM</p>
+                <p>YouTube, Rutube, VK Video, Vimeo, Dailymotion или прямая ссылка на MP4/WebM</p>
             </div>
             <button class="toggle-chat-main" id="toggleChatMainBtn">💬 Чат</button>
         </div>
 
         <div class="url-input-group">
-            <input type="text" id="videoUrlInput" placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ или ссылка на .mp4">
+            <input type="text" id="videoUrlInput" placeholder="https://www.youtube.com/watch?v=... или https://rutube.ru/video/... или https://vk.com/video...">
             <button class="btn-load" id="loadVideoBtn">
                 <span>▶️</span> Загрузить видео
             </button>
         </div>
 
         <div class="video-section" id="videoSection">
-            <!-- Сюда динамически вставляется <video> или <div> с iframe -->
             <video id="mainVideo" style="width:100%; display:block;" preload="metadata"></video>
             <div class="custom-controls" id="customControls">
                 <button class="ctrl-btn" id="playPauseBtn" title="Воспроизвести/Пауза">⏸️</button>
@@ -416,7 +413,7 @@
             </div>
         </div>
         <div id="statusMessage" class="status-msg">
-            💡 Поддерживаются YouTube, Vimeo, Dailymotion и прямые ссылки на MP4/WebM.
+            💡 Поддерживаются YouTube, Rutube, VK Video, Vimeo, Dailymotion и прямые ссылки на MP4/WebM.
         </div>
     </div>
 
@@ -435,9 +432,8 @@
 
 <script>
     (function() {
-        // -------------------- ПЛЕЕР С ПОДДЕРЖКОЙ ПЛАТФОРМ --------------------
+        // -------------------- ПЛЕЕР С ПОДДЕРЖКОЙ ПЛАТФОРМ (включая Rutube и VK) --------------------
         const videoSection = document.getElementById('videoSection');
-        const mainVideoElem = document.getElementById('mainVideo');
         const customControlsDiv = document.getElementById('customControls');
         const videoUrlInput = document.getElementById('videoUrlInput');
         const loadBtn = document.getElementById('loadVideoBtn');
@@ -461,7 +457,8 @@
         // Функция определения платформы и получения embed URL
         function getEmbedUrl(url) {
             url = url.trim();
-            // YouTube
+            
+            // 1. YouTube
             let youtubeRegex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/;
             let match = url.match(youtubeRegex);
             if (match) {
@@ -473,18 +470,53 @@
             if (match) {
                 return { embed: `https://www.youtube.com/embed/${match[1]}`, platform: 'YouTube Shorts' };
             }
-            // Vimeo
+            
+            // 2. Rutube
+            // Примеры: https://rutube.ru/video/3a6c9b8e8f5e3a2b1c0d9e8f7a6b5c4d/
+            // или https://rutube.ru/play/embed/ID
+            let rutubeRegex = /rutube\.ru\/video\/([a-zA-Z0-9]+)/;
+            match = url.match(rutubeRegex);
+            if (match) {
+                return { embed: `https://rutube.ru/play/embed/${match[1]}`, platform: 'Rutube' };
+            }
+            // альтернативный формат rutube.ru/play/embed/...
+            let rutubeEmbedRegex = /rutube\.ru\/play\/embed\/([a-zA-Z0-9]+)/;
+            match = url.match(rutubeEmbedRegex);
+            if (match) {
+                return { embed: `https://rutube.ru/play/embed/${match[1]}`, platform: 'Rutube' };
+            }
+            
+            // 3. VK Video
+            // Пример: https://vk.com/video-123456_78901234 или https://vk.com/video_ext.php?oid=-123456&id=78901234
+            let vkRegex = /vk\.com\/video(-?\d+)_(\d+)/;
+            match = url.match(vkRegex);
+            if (match) {
+                let ownerId = match[1];
+                let videoId = match[2];
+                // Для VK Video используем официальный плеер
+                return { embed: `https://vk.com/video_ext.php?oid=${ownerId}&id=${videoId}&hd=1`, platform: 'VK Video' };
+            }
+            // Поддержка ссылок вида vk.com/video_ext.php?oid=...
+            let vkExtRegex = /vk\.com\/video_ext\.php\?oid=(-?\d+)&id=(\d+)/;
+            match = url.match(vkExtRegex);
+            if (match) {
+                return { embed: `https://vk.com/video_ext.php?oid=${match[1]}&id=${match[2]}&hd=1`, platform: 'VK Video' };
+            }
+            
+            // 4. Vimeo
             let vimeoRegex = /vimeo\.com\/(\d+)/;
             match = url.match(vimeoRegex);
             if (match) {
                 return { embed: `https://player.vimeo.com/video/${match[1]}`, platform: 'Vimeo' };
             }
-            // Dailymotion
+            
+            // 5. Dailymotion
             let dmRegex = /dailymotion\.com\/video\/([a-zA-Z0-9]+)/;
             match = url.match(dmRegex);
             if (match) {
                 return { embed: `https://www.dailymotion.com/embed/video/${match[1]}`, platform: 'Dailymotion' };
             }
+            
             return null;
         }
 
@@ -496,7 +528,6 @@
 
         // Полная очистка контента внутри videoSection (кроме панели управления)
         function clearVideoSection() {
-            // Удаляем все элементы, кроме customControls
             const children = [...videoSection.children];
             for (let child of children) {
                 if (child !== customControlsDiv) {
@@ -515,7 +546,6 @@
             video.style.width = '100%';
             video.style.display = 'block';
             video.controls = false;
-            // Вставляем перед панелью управления
             videoSection.insertBefore(video, customControlsDiv);
             window.mainVideo = video;
             bindVideoEvents(video);
@@ -527,7 +557,6 @@
             };
             video.onerror = () => {
                 setStatusMessage('❌ Ошибка загрузки видео. Проверьте ссылку (CORS, 404 или неверный формат).', true);
-                // В случае ошибки создаём пустое видео
                 const fallbackVideo = document.createElement('video');
                 fallbackVideo.id = 'mainVideo';
                 fallbackVideo.style.width = '100%';
@@ -541,7 +570,7 @@
             updateProgressAndTime(video);
         }
 
-        // Режим embed (YouTube, Vimeo и т.д.) — без черных полос
+        // Режим embed (YouTube, Rutube, VK, Vimeo, Dailymotion)
         function switchToEmbedMode(embedUrl, platformName) {
             clearVideoSection();
             currentMode = 'embed';
@@ -553,7 +582,7 @@
             iframe.allowFullscreen = true;
             container.appendChild(iframe);
             videoSection.insertBefore(container, customControlsDiv);
-            customControlsDiv.classList.add('hide-controls'); // скрываем кастомные кнопки (управление через iframe)
+            customControlsDiv.classList.add('hide-controls');
             setStatusMessage(`🎬 Встроен плеер ${platformName}. Управление через стандартные кнопки плеера.`);
             addChatMessage(`Загружено видео с ${platformName}`, 'Система', true);
         }
@@ -634,7 +663,7 @@
         function loadContent() {
             let rawUrl = videoUrlInput.value.trim();
             if (!rawUrl) {
-                setStatusMessage('Введите ссылку на видео или YouTube/Vimeo', true);
+                setStatusMessage('Введите ссылку на видео или YouTube/Rutube/VK', true);
                 return;
             }
             const embedInfo = getEmbedUrl(rawUrl);
@@ -644,7 +673,7 @@
             }
             // Иначе пробуем как прямой видеофайл
             if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://')) {
-                setStatusMessage('Ссылка должна начинаться с http:// или https:// (или используйте YouTube/Vimeo)', true);
+                setStatusMessage('Ссылка должна начинаться с http:// или https:// (или используйте поддерживаемые платформы)', true);
                 return;
             }
             switchToVideoMode(rawUrl);
@@ -747,7 +776,7 @@
         loadBtn.addEventListener('click', loadContent);
         videoUrlInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') loadContent(); });
         
-        // Начальное состояние: пустое видео без черных полос
+        // Начальное состояние: пустое видео
         const emptyVideo = document.createElement('video');
         emptyVideo.id = 'mainVideo';
         emptyVideo.style.width = '100%';
@@ -756,7 +785,7 @@
         window.mainVideo = emptyVideo;
         bindVideoEvents(emptyVideo);
         customControlsDiv.classList.remove('hide-controls');
-        setStatusMessage('Введите ссылку на YouTube, Vimeo или MP4/WebM');
+        setStatusMessage('Введите ссылку на YouTube, Rutube, VK Video, Vimeo или MP4/WebM');
     })();
 </script>
 </body>
