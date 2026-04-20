@@ -289,9 +289,10 @@
             margin-top: 1rem;
             display: flex;
             gap: 8px;
+            flex-wrap: wrap;
         }
-        .host-controls input {
-            flex: 1;
+        .host-controls input[type="text"] {
+            flex: 2;
             background: #0f172a;
             border: 1px solid #334155;
             padding: 0.5rem 1rem;
@@ -306,6 +307,9 @@
             border-radius: 2rem;
             color: white;
             cursor: pointer;
+        }
+        .host-controls button#uploadFileBtn {
+            background: #22c55e;
         }
         .status-msg {
             margin-top: 0.5rem;
@@ -343,7 +347,7 @@
             font-size: 1rem;
             letter-spacing: 0.5px;
         }
-        .copy-pwd-btn {
+        .copy-pwd-btn, .copy-link-btn {
             background: #3b82f6;
             border: none;
             padding: 2px 10px;
@@ -353,8 +357,11 @@
             font-size: 0.7rem;
             transition: 0.1s;
         }
-        .copy-pwd-btn:hover {
-            background: #2563eb;
+        .copy-link-btn {
+            background: #22c55e;
+        }
+        .copy-pwd-btn:hover, .copy-link-btn:hover {
+            opacity: 0.8;
         }
         .role-badge {
             background: rgba(0,0,0,0.4);
@@ -381,7 +388,7 @@
 <div id="app">
     <!-- ГЛАВНОЕ МЕНЮ -->
     <div id="menuContainer" class="menu-container">
-        <h1>WatchTogether</h1>
+        <h1>🎬 WatchTogether</h1>
         <div class="menu-buttons">
             <button class="menu-btn" id="createRoomBtn">✨ Создать комнату</button>
             <button class="menu-btn" id="joinRoomBtn">🔑 Присоединиться</button>
@@ -413,6 +420,7 @@
                         🔑 Пароль: <strong id="roomPasswordDisplay"></strong>
                         <button class="copy-pwd-btn" id="copyPasswordBtn">📋 Копировать</button>
                     </div>
+                    <button class="copy-link-btn" id="copyInviteLinkBtn" style="display: none;">🔗 Скопировать ссылку</button>
                 </div>
                 <div class="role-badge" id="roleDisplay"></div>
                 <button class="leave-btn" id="leaveRoomBtn">Выйти</button>
@@ -446,9 +454,11 @@
             </div>
             <div id="hostControls" class="host-controls">
                 <input type="text" id="videoUrlInput" placeholder="Вставьте ссылку на видео (YouTube, MP4)">
-                <button id="loadVideoBtn">📥 Загрузить</button>
+                <button id="loadVideoBtn">📥 По ссылке</button>
+                <input type="file" id="videoFileInput" accept="video/*" style="display: none;">
+                <button id="uploadFileBtn">📁 Загрузить файл</button>
             </div>
-            <div id="statusMessage" class="status-msg">✨ Введите ссылку и нажмите Загрузить</div>
+            <div id="statusMessage" class="status-msg">✨ Введите ссылку или загрузите файл</div>
         </div>
 
         <div class="chat-sidebar">
@@ -487,11 +497,14 @@
         const roomPasswordDisplay = document.getElementById('roomPasswordDisplay');
         const roomPasswordBlock = document.getElementById('roomPasswordBlock');
         const copyPasswordBtn = document.getElementById('copyPasswordBtn');
+        const copyInviteLinkBtn = document.getElementById('copyInviteLinkBtn');
         const roleDisplay = document.getElementById('roleDisplay');
         const leaveRoomBtn = document.getElementById('leaveRoomBtn');
         const hostControlsDiv = document.getElementById('hostControls');
         const videoUrlInput = document.getElementById('videoUrlInput');
         const loadVideoBtn = document.getElementById('loadVideoBtn');
+        const videoFileInput = document.getElementById('videoFileInput');
+        const uploadFileBtn = document.getElementById('uploadFileBtn');
         const participantsListDiv = document.getElementById('participantsList');
         const participantsCountSpan = document.getElementById('participantsCount');
         const chatMessagesDiv = document.getElementById('chatMessages');
@@ -502,7 +515,6 @@
         const hostControlsPanel = document.getElementById('hostControlsPanel');
         const guestControlsPanel = document.getElementById('guestControlsPanel');
         
-        // Элементы управления ХОСТА
         const playPauseBtn = document.getElementById('playPauseBtn');
         const stopBtn = document.getElementById('stopBtn');
         const rewindBtn = document.getElementById('rewindBtn');
@@ -512,7 +524,6 @@
         const timeDisplay = document.getElementById('timeDisplay');
         const muteBtn = document.getElementById('muteBtn');
         const volumeSlider = document.getElementById('volumeSlider');
-        // Элементы ГОСТЯ
         const guestMuteBtn = document.getElementById('guestMuteBtn');
         const guestVolumeSlider = document.getElementById('guestVolumeSlider');
 
@@ -522,10 +533,10 @@
         let currentRoomPassword = null;
         let isHost = false;
         let currentUsername = '';
-        let video = null;          // для MP4
-        let ytPlayer = null;       // для YouTube
-        let currentMode = 'none';  // 'mp4', 'youtube'
-        let syncLock = false;      // блокировка циклических событий
+        let video = null;
+        let ytPlayer = null;
+        let currentMode = 'none';
+        let syncLock = false;
         let ytApiReady = false;
         let pendingYtCallbacks = [];
 
@@ -558,12 +569,8 @@
             }
         }
 
-        // Загрузка YouTube IFrame API
         function loadYouTubeAPI(callback) {
-            if (ytApiReady) {
-                callback();
-                return;
-            }
+            if (ytApiReady) { callback(); return; }
             pendingYtCallbacks.push(callback);
             if (document.getElementById('youtube-api-script')) return;
             const tag = document.createElement('script');
@@ -578,35 +585,23 @@
             };
         }
 
-        // Создание YouTube плеера для хоста или гостя
         function createYouTubePlayer(containerId, videoId, isHostPlayer, onReadyCallback, onStateChangeCallback) {
             return new YT.Player(containerId, {
-                height: '100%',
-                width: '100%',
-                videoId: videoId,
+                height: '100%', width: '100%', videoId: videoId,
                 playerVars: {
                     controls: isHostPlayer ? 1 : 0,
                     disablekb: isHostPlayer ? 0 : 1,
-                    modestbranding: 1,
-                    rel: 0,
-                    showinfo: 0,
-                    fs: 1,
-                    enablejsapi: 1
+                    modestbranding: 1, rel: 0, showinfo: 0, fs: 1, enablejsapi: 1
                 },
-                events: {
-                    onReady: onReadyCallback,
-                    onStateChange: onStateChangeCallback
-                }
+                events: { onReady: onReadyCallback, onStateChange: onStateChangeCallback }
             });
         }
 
-        // Получить videoId из URL YouTube
         function getYouTubeVideoId(url) {
             const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
             return match ? match[1] : null;
         }
 
-        // Определение типа ссылки
         function getVideoType(url) {
             url = url.trim();
             const ytId = getYouTubeVideoId(url);
@@ -617,7 +612,6 @@
             return null;
         }
 
-        // === ОТОБРАЖЕНИЕ ВИДЕО У ХОСТА ===
         function displayVideoForHost(type, data) {
             videoContainer.innerHTML = '';
             currentMode = type;
@@ -635,18 +629,10 @@
                 video.load();
                 video.onloadedmetadata = () => setStatus('MP4 видео загружено');
                 video.onerror = () => setStatus('Ошибка загрузки MP4', true);
-                // Привязываем события для синхронизации
-                video.addEventListener('play', () => {
-                    if (!syncLock && isHost) socket.emit('play', { roomId: currentRoomId, currentTime: video.currentTime });
-                });
-                video.addEventListener('pause', () => {
-                    if (!syncLock && isHost) socket.emit('pause', { roomId: currentRoomId, currentTime: video.currentTime });
-                });
-                video.addEventListener('seeked', () => {
-                    if (!syncLock && isHost) socket.emit('seek', { roomId: currentRoomId, currentTime: video.currentTime });
-                });
-            } 
-            else if (type === 'youtube') {
+                video.addEventListener('play', () => { if (!syncLock && isHost) socket.emit('play', { roomId: currentRoomId, currentTime: video.currentTime }); });
+                video.addEventListener('pause', () => { if (!syncLock && isHost) socket.emit('pause', { roomId: currentRoomId, currentTime: video.currentTime }); });
+                video.addEventListener('seeked', () => { if (!syncLock && isHost) socket.emit('seek', { roomId: currentRoomId, currentTime: video.currentTime }); });
+            } else if (type === 'youtube') {
                 const containerId = 'yt-host-player';
                 const div = document.createElement('div');
                 div.id = containerId;
@@ -659,7 +645,6 @@
                             console.log('YouTube host ready');
                             setStatus('YouTube плеер готов');
                             updateProgress();
-                            // Периодическое обновление прогресса для YouTube
                             setInterval(() => { if (currentMode === 'youtube' && ytPlayer && ytPlayer.getCurrentTime) updateProgress(); }, 500);
                         },
                         (event) => {
@@ -675,7 +660,6 @@
             }
         }
 
-        // === ОТОБРАЖЕНИЕ ВИДЕО У ГОСТЯ ===
         function displayVideoForGuest(type, data, currentTime, isPlaying) {
             videoContainer.innerHTML = '';
             currentMode = type;
@@ -693,8 +677,7 @@
                 video.addEventListener('timeupdate', updateProgress);
                 video.addEventListener('loadedmetadata', updateProgress);
                 video.load();
-            }
-            else if (type === 'youtube') {
+            } else if (type === 'youtube') {
                 const containerId = 'yt-guest-player';
                 const div = document.createElement('div');
                 div.id = containerId;
@@ -716,7 +699,6 @@
             }
         }
 
-        // === ЗАГРУЗКА ВИДЕО ХОСТОМ ===
         function loadVideoByUrl(url) {
             if (!isHost) return;
             const typeInfo = getVideoType(url);
@@ -734,7 +716,6 @@
             }
         }
 
-        // === ПРИМЕНЕНИЕ СОСТОЯНИЯ ДЛЯ ГОСТЯ ===
         function applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra }) {
             if (isHost) return;
             if (embedType === 'mp4') {
@@ -744,7 +725,6 @@
             }
         }
 
-        // === ЧАТ И УЧАСТНИКИ ===
         function addChatMessage(username, text, isSystem = false, timestamp = Date.now()) {
             const msgDiv = document.createElement('div');
             msgDiv.className = 'message';
@@ -787,6 +767,7 @@
                     roomPasswordBlock.style.display = 'flex';
                     roomPasswordDisplay.textContent = currentRoomPassword;
                 }
+                if (copyInviteLinkBtn) copyInviteLinkBtn.style.display = 'inline-block';
             } else {
                 hostControlsPanel.style.display = 'none';
                 guestControlsPanel.style.display = 'flex';
@@ -794,6 +775,7 @@
                 roleDisplay.textContent = '👤 Гость';
                 roleDisplay.style.color = '#94a3b8';
                 roomPasswordBlock.style.display = 'none';
+                if (copyInviteLinkBtn) copyInviteLinkBtn.style.display = 'none';
             }
         }
 
@@ -808,15 +790,9 @@
             updateUIForRole();
         }
 
-        // === ПОДКЛЮЧЕНИЕ К СЕРВЕРУ ===
         function initSocketAndJoin(roomId, password, username, isCreator = false) {
             if (socket) socket.disconnect();
-            socket = io({
-                transports: ['websocket', 'polling'],
-                reconnection: true,
-                reconnectionAttempts: 5,
-                reconnectionDelay: 1000
-            });
+            socket = io({ transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: 5, reconnectionDelay: 1000 });
             currentUsername = username;
 
             socket.on('connect', () => {
@@ -859,52 +835,31 @@
                 console.error('Connection error:', error);
                 setStatus('❌ Ошибка подключения к серверу', true);
             });
-
-            socket.on('syncState', (state) => {
-                console.log('Sync state received:', state);
-                applySyncState(state);
-            });
-
+            socket.on('syncState', (state) => applySyncState(state));
             socket.on('videoLoaded', ({ videoUrl, embedType, currentTime, isPlaying, extra }) => {
-                if (!isHost) {
-                    applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra });
-                }
+                if (!isHost) applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra });
             });
-
             socket.on('play', ({ currentTime }) => {
                 if (!isHost) {
                     syncLock = true;
-                    if (currentMode === 'mp4' && video) {
-                        video.currentTime = currentTime;
-                        video.play().catch(e => console.log);
-                    } else if (currentMode === 'youtube' && ytPlayer) {
-                        ytPlayer.seekTo(currentTime, true);
-                        ytPlayer.playVideo();
-                    }
+                    if (currentMode === 'mp4' && video) { video.currentTime = currentTime; video.play().catch(e => console.log); }
+                    else if (currentMode === 'youtube' && ytPlayer) { ytPlayer.seekTo(currentTime, true); ytPlayer.playVideo(); }
                     syncLock = false;
                 }
             });
             socket.on('pause', ({ currentTime }) => {
                 if (!isHost) {
                     syncLock = true;
-                    if (currentMode === 'mp4' && video) {
-                        video.currentTime = currentTime;
-                        video.pause();
-                    } else if (currentMode === 'youtube' && ytPlayer) {
-                        ytPlayer.seekTo(currentTime, true);
-                        ytPlayer.pauseVideo();
-                    }
+                    if (currentMode === 'mp4' && video) { video.currentTime = currentTime; video.pause(); }
+                    else if (currentMode === 'youtube' && ytPlayer) { ytPlayer.seekTo(currentTime, true); ytPlayer.pauseVideo(); }
                     syncLock = false;
                 }
             });
             socket.on('seek', ({ currentTime }) => {
                 if (!isHost) {
                     syncLock = true;
-                    if (currentMode === 'mp4' && video) {
-                        video.currentTime = currentTime;
-                    } else if (currentMode === 'youtube' && ytPlayer) {
-                        ytPlayer.seekTo(currentTime, true);
-                    }
+                    if (currentMode === 'mp4' && video) video.currentTime = currentTime;
+                    else if (currentMode === 'youtube' && ytPlayer) ytPlayer.seekTo(currentTime, true);
                     syncLock = false;
                 }
             });
@@ -913,7 +868,6 @@
             socket.on('roomClosed', (msg) => { alert(msg); leaveRoom(); });
         }
 
-        // === НАСТРОЙКА ОБРАБОТЧИКОВ ИНТЕРФЕЙСА ===
         function setupEventListeners() {
             createRoomBtn.onclick = () => { createForm.classList.remove('hidden'); joinForm.classList.add('hidden'); menuInfo.textContent = ''; };
             joinRoomBtn.onclick = () => { joinForm.classList.remove('hidden'); createForm.classList.add('hidden'); menuInfo.textContent = ''; };
@@ -937,53 +891,86 @@
             sendChatBtn.onclick = sendChatMessage;
             chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendChatMessage(); });
             
+            // Универсальная функция копирования с fallback
+            function copyToClipboard(text, successMessage) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        setStatus(successMessage);
+                        setTimeout(() => setStatus('✨ Введите ссылку или загрузите файл'), 2000);
+                    }).catch(err => {
+                        console.error('Clipboard error:', err);
+                        fallbackCopy(text, successMessage);
+                    });
+                } else {
+                    fallbackCopy(text, successMessage);
+                }
+}
+
+function fallbackCopy(text, successMessage) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-1000px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        document.execCommand('copy');
+        setStatus(successMessage);
+        setTimeout(() => setStatus('✨ Введите ссылку или загрузите файл'), 2000);
+    } catch (err) {
+        console.error('Fallback copy error:', err);
+        setStatus('❌ Не удалось скопировать. Скопируйте вручную: ' + text, true);
+    }
+    document.body.removeChild(textarea);
+}
+
+            // Обработчик кнопки копирования пароля
             if (copyPasswordBtn) {
                 copyPasswordBtn.onclick = () => {
                     if (currentRoomPassword) {
-                        navigator.clipboard.writeText(currentRoomPassword);
-                        setStatus('🔐 Пароль скопирован');
-                        setTimeout(() => setStatus('✨ Введите ссылку и нажмите Загрузить'), 2000);
+                        copyToClipboard(currentRoomPassword, '🔐 Пароль скопирован');
+                    } else {
+                        setStatus('❌ Пароль ещё не сгенерирован', true);
+                    }
+                };
+            }
+
+            // Обработчик кнопки копирования ссылки-приглашения
+            if (copyInviteLinkBtn) {
+                copyInviteLinkBtn.onclick = () => {
+                    if (currentRoomId && currentRoomPassword) {
+                        const inviteLink = `${window.location.origin}/join?roomId=${currentRoomId}&password=${currentRoomPassword}`;
+                        copyToClipboard(inviteLink, '🔗 Ссылка-приглашение скопирована!');
+                    } else {
+                        setStatus('❌ Комната ещё не создана или нет пароля', true);
                     }
                 };
             }
             
-            // Управление для хоста
             playPauseBtn.onclick = () => {
                 if (!isHost) return;
-                if (currentMode === 'mp4' && video) {
-                    video.paused ? video.play() : video.pause();
-                } else if (currentMode === 'youtube' && ytPlayer) {
+                if (currentMode === 'mp4' && video) video.paused ? video.play() : video.pause();
+                else if (currentMode === 'youtube' && ytPlayer) {
                     if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
                     else ytPlayer.playVideo();
                 }
             };
             stopBtn.onclick = () => {
                 if (!isHost) return;
-                if (currentMode === 'mp4' && video) {
-                    video.pause();
-                    video.currentTime = 0;
-                } else if (currentMode === 'youtube' && ytPlayer) {
-                    ytPlayer.pauseVideo();
-                    ytPlayer.seekTo(0, true);
-                }
+                if (currentMode === 'mp4' && video) { video.pause(); video.currentTime = 0; }
+                else if (currentMode === 'youtube' && ytPlayer) { ytPlayer.pauseVideo(); ytPlayer.seekTo(0, true); }
             };
             rewindBtn.onclick = () => {
                 if (!isHost) return;
-                if (currentMode === 'mp4' && video) {
-                    video.currentTime = Math.max(0, video.currentTime - 10);
-                } else if (currentMode === 'youtube' && ytPlayer) {
-                    const newTime = Math.max(0, ytPlayer.getCurrentTime() - 10);
-                    ytPlayer.seekTo(newTime, true);
-                }
+                if (currentMode === 'mp4' && video) video.currentTime = Math.max(0, video.currentTime - 10);
+                else if (currentMode === 'youtube' && ytPlayer) ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() - 10), true);
             };
             forwardBtn.onclick = () => {
                 if (!isHost) return;
-                if (currentMode === 'mp4' && video) {
-                    video.currentTime = Math.min(video.duration, video.currentTime + 10);
-                } else if (currentMode === 'youtube' && ytPlayer) {
+                if (currentMode === 'mp4' && video) video.currentTime = Math.min(video.duration, video.currentTime + 10);
+                else if (currentMode === 'youtube' && ytPlayer) {
                     const duration = ytPlayer.getDuration();
-                    const newTime = Math.min(duration, ytPlayer.getCurrentTime() + 10);
-                    ytPlayer.seekTo(newTime, true);
+                    ytPlayer.seekTo(Math.min(duration, ytPlayer.getCurrentTime() + 10), true);
                 }
             };
             progressBarBg.onclick = (e) => {
@@ -991,21 +978,68 @@
                 const rect = progressBarBg.getBoundingClientRect();
                 let percent = (e.clientX - rect.left) / rect.width;
                 percent = Math.min(1, Math.max(0, percent));
-                if (currentMode === 'mp4' && video && video.duration) {
-                    video.currentTime = percent * video.duration;
-                } else if (currentMode === 'youtube' && ytPlayer && ytPlayer.getDuration) {
+                if (currentMode === 'mp4' && video && video.duration) video.currentTime = percent * video.duration;
+                else if (currentMode === 'youtube' && ytPlayer && ytPlayer.getDuration) {
                     const duration = ytPlayer.getDuration();
                     if (duration) ytPlayer.seekTo(percent * duration, true);
                 }
             };
             volumeSlider.oninput = () => { if (video && currentMode === 'mp4') video.volume = volumeSlider.value; };
             muteBtn.onclick = () => { if (video && currentMode === 'mp4') video.muted = !video.muted; };
-            
             guestVolumeSlider.oninput = () => { if (video && currentMode === 'mp4') video.volume = guestVolumeSlider.value; };
             guestMuteBtn.onclick = () => { if (video && currentMode === 'mp4') video.muted = !video.muted; };
-            
             loadVideoBtn.onclick = () => loadVideoByUrl(videoUrlInput.value);
+            
+            if (uploadFileBtn && videoFileInput) {
+                uploadFileBtn.onclick = () => videoFileInput.click();
+                videoFileInput.onchange = async () => {
+                    const file = videoFileInput.files[0];
+                    if (!file) return;
+                    setStatus('Загрузка файла на сервер...');
+                    const formData = new FormData();
+                    formData.append('video', file);
+                    try {
+                        const response = await fetch('/upload-video', { method: 'POST', body: formData });
+                        if (response.ok) {
+                            const data = await response.json();
+                            setStatus('Файл загружен. Загружаем видео...');
+                            loadVideoByUrl(data.url);
+                        } else {
+                            setStatus('Ошибка загрузки файла на сервер', true);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        setStatus('Ошибка сети при загрузке файла', true);
+                    }
+                    videoFileInput.value = '';
+                };
+            }
         }
+        
+                // Автоматическое присоединение по ссылке с запросом имени
+            const autoRoomId = localStorage.getItem('autoJoinRoomId');
+            const autoPassword = localStorage.getItem('autoJoinPassword');
+            if (autoRoomId && autoPassword) {
+                localStorage.removeItem('autoJoinRoomId');
+                localStorage.removeItem('autoJoinPassword');
+                if (!menuContainer.classList.contains('hidden')) {
+                    // Запрашиваем имя пользователя
+                    let username = prompt('Введите ваше имя для присоединения к комнате:', 'Гость');
+                    if (!username || username.trim() === '') {
+                        username = 'Гость_' + Math.floor(Math.random() * 10000);
+                    }
+                    // Переключаем на форму присоединения
+                    joinForm.classList.remove('hidden');
+                    createForm.classList.add('hidden');
+                    document.getElementById('joinRoomId').value = autoRoomId;
+                    document.getElementById('joinPassword').value = autoPassword;
+                    document.getElementById('joinUsername').value = username;
+                    // Автоматически нажимаем кнопку присоединения
+                    setTimeout(() => {
+                        document.getElementById('doJoinRoom').click();
+                    }, 100);
+                }
+            }
         
         setupEventListeners();
     })();
