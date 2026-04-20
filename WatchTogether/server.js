@@ -246,21 +246,34 @@ io.on('connection', (socket) => {
     }
 });
 
-// Получение локального IP
 function getLocalIp() {
     const interfaces = os.networkInterfaces();
-    for (let name of Object.keys(interfaces)) {
-        for (let iface of interfaces[name]) {
-            if (iface.family === 'IPv4' && !iface.internal && 
-                !name.includes('vEthernet') && 
-                !name.includes('VirtualBox') &&
-                iface.address.startsWith('192.168.')) {
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal && iface.address.startsWith('192.168.1.')) {
                 return iface.address;
             }
         }
     }
-    for (let name of Object.keys(interfaces)) {
-        for (let iface of interfaces[name]) {
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal && iface.address.startsWith('192.168.')) {
+                return iface.address;
+            }
+        }
+    }
+    // Исключаем виртуальные адаптеры VirtualBox, VMware, WSL
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal && 
+                !name.includes('VirtualBox') && !name.includes('VMware') && !name.includes('vEthernet') &&
+                !iface.address.startsWith('192.168.56.')) {
+                return iface.address;
+            }
+        }
+    }
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
             if (iface.family === 'IPv4' && !iface.internal) {
                 return iface.address;
             }
