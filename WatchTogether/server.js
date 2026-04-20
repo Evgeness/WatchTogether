@@ -293,6 +293,30 @@ function getLocalIp() {
     return '127.0.0.1';
 }
 
+// Функция очистки папки uploads
+function cleanUploadsFolder() {
+    const uploadDir = path.join(__dirname, 'public', 'uploads');
+    if (fs.existsSync(uploadDir)) {
+        const files = fs.readdirSync(uploadDir);
+        for (const file of files) {
+            const filePath = path.join(uploadDir, file);
+            try {
+                fs.unlinkSync(filePath);
+                console.log(`Удалён файл: ${file}`);
+            } catch (err) {
+                console.error(`Ошибка удаления ${file}:`, err);
+            }
+        }
+        console.log(`Папка uploads очищена (${files.length} файлов)`);
+    } else {
+        fs.mkdirSync(uploadDir, { recursive: true });
+        console.log('Папка uploads создана');
+    }
+}
+
+// Вызвать очистку ПЕРЕД запуском сервера
+cleanUploadsFolder();
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
     const localIp = getLocalIp();
