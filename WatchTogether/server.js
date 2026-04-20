@@ -187,6 +187,7 @@ io.on('connection', (socket) => {
         socket.emit('videoLoadConfirm', { videoUrl });
     });
 
+    // Правильные обработчики play/pause/seek (только хост может отправлять)
     socket.on('play', ({ roomId, currentTime }) => {
         const room = rooms.get(roomId);
         if (!room || room.hostId !== socket.id) return;

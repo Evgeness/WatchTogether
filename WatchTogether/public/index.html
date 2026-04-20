@@ -388,7 +388,7 @@
 <div id="app">
     <!-- ГЛАВНОЕ МЕНЮ -->
     <div id="menuContainer" class="menu-container">
-        <h1>🎬 WatchTogether</h1>
+        <h1>WatchTogether</h1>
         <div class="menu-buttons">
             <button class="menu-btn" id="createRoomBtn">✨ Создать комнату</button>
             <button class="menu-btn" id="joinRoomBtn">🔑 Присоединиться</button>
@@ -665,19 +665,47 @@
             currentMode = type;
             if (type === 'mp4') {
                 const newVideo = document.createElement('video');
+                newVideo.muted = true;
+                newVideo.playsInline = true;
                 newVideo.style.width = '100%';
                 newVideo.style.display = 'block';
-                newVideo.preload = 'metadata';
+                newVideo.preload = 'auto';
                 newVideo.src = data.url;
                 videoContainer.appendChild(newVideo);
                 video = newVideo;
-                video.currentTime = currentTime;
-                if (isPlaying) video.play().catch(e => console.log);
-                else video.pause();
                 video.addEventListener('timeupdate', updateProgress);
                 video.addEventListener('loadedmetadata', updateProgress);
+                
+                // Функция для применения текущего времени и воспроизведения
+                const applyState = () => {
+                    if (!video) return;
+                    if (Math.abs(video.currentTime - currentTime) > 0.1) {
+                        video.currentTime = currentTime;
+                    }
+                    if (isPlaying) {
+                        const playPromise = video.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(e => {
+                                console.warn('Guest autoplay blocked:', e);
+                                // Повторная попытка через 0.5 сек
+                                setTimeout(() => {
+                                    if (video && isPlaying) video.play().catch(e => console.warn);
+                                }, 500);
+                            });
+                        }
+                    } else {
+                        video.pause();
+                    }
+                };
+                
+                if (video.readyState >= 1) {
+                    applyState();
+                } else {
+                    video.addEventListener('canplay', applyState, { once: true });
+                }
                 video.load();
             } else if (type === 'youtube') {
+                // YouTube плеер (без изменений)
                 const containerId = 'yt-guest-player';
                 const div = document.createElement('div');
                 div.id = containerId;
@@ -839,30 +867,59 @@
             socket.on('videoLoaded', ({ videoUrl, embedType, currentTime, isPlaying, extra }) => {
                 if (!isHost) applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra });
             });
+            
             socket.on('play', ({ currentTime }) => {
                 if (!isHost) {
-                    syncLock = true;
-                    if (currentMode === 'mp4' && video) { video.currentTime = currentTime; video.play().catch(e => console.log); }
-                    else if (currentMode === 'youtube' && ytPlayer) { ytPlayer.seekTo(currentTime, true); ytPlayer.playVideo(); }
-                    syncLock = false;
+                    console.log('Guest play event', currentTime);
+                    const tryPlay = () => {
+                        if (currentMode === 'mp4' && video) {
+                            video.currentTime = currentTime;
+                            const playPromise = video.play();
+                            if (playPromise !== undefined) {
+                                playPromise.catch(error => {
+                                    console.warn('Playback prevented:', error);
+                                    setTimeout(() => {
+                                        if (video) video.play().catch(e => console.log);
+                                    }, 1000);
+                                });
+                            }
+                            return true;
+                        } else if (currentMode === 'youtube' && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                            ytPlayer.seekTo(currentTime, true);
+                            ytPlayer.playVideo();
+                            return true;
+                        }
+                        return false;
+                    };
+                    if (!tryPlay()) {
+                        setTimeout(() => tryPlay(), 500);
+                    }
                 }
             });
-            socket.on('pause', ({ currentTime }) => {
-                if (!isHost) {
-                    syncLock = true;
-                    if (currentMode === 'mp4' && video) { video.currentTime = currentTime; video.pause(); }
-                    else if (currentMode === 'youtube' && ytPlayer) { ytPlayer.seekTo(currentTime, true); ytPlayer.pauseVideo(); }
-                    syncLock = false;
-                }
-            });
-            socket.on('seek', ({ currentTime }) => {
-                if (!isHost) {
-                    syncLock = true;
-                    if (currentMode === 'mp4' && video) video.currentTime = currentTime;
-                    else if (currentMode === 'youtube' && ytPlayer) ytPlayer.seekTo(currentTime, true);
-                    syncLock = false;
-                }
-            });
+
+                socket.on('pause', ({ currentTime }) => {
+                    if (!isHost) {
+                        console.log('Guest pause', currentTime);
+                        if (currentMode === 'mp4' && video) {
+                            video.currentTime = currentTime;
+                            video.pause();
+                        } else if (currentMode === 'youtube' && ytPlayer) {
+                            ytPlayer.seekTo(currentTime, true);
+                            ytPlayer.pauseVideo();
+                        }
+                    }
+                });
+
+                socket.on('seek', ({ currentTime }) => {
+                    if (!isHost) {
+                        console.log('Guest seek', currentTime);
+                        if (currentMode === 'mp4' && video) {
+                            video.currentTime = currentTime;
+                        } else if (currentMode === 'youtube' && ytPlayer) {
+                            ytPlayer.seekTo(currentTime, true);
+                        }
+                    }
+                });
             socket.on('chatMessage', (msg) => addChatMessage(msg.username, msg.text, msg.isSystem, msg.timestamp));
             socket.on('participantsUpdate', (participants) => updateParticipants(participants));
             socket.on('roomClosed', (msg) => { alert(msg); leaveRoom(); });
