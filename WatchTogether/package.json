@@ -4,15 +4,15 @@
   "description": "Совместный просмотр видео",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "tunnel": "npx start-tunyl@latest --port 3000",
+    "dev": "node server.js"
   },
   "dependencies": {
     "express": "^4.22.1",
     "multer": "^2.1.1",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "start-tunyl": "^1.0.13"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "commonjs"
 }
