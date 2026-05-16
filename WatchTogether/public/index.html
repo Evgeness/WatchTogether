@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>WatchTogether – YouTube, VK, Rutube, MP4</title>
+    <title>WatchTogether – MP4 видео</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -112,10 +112,7 @@
         .chat-input-area input { flex:1; background: #0f172a; border: 1px solid #334155; padding: 0.6rem; border-radius: 2rem; color: white; }
         .chat-input-area button { background: #3b82f6; border: none; padding: 0 1rem; border-radius: 2rem; color: white; cursor: pointer; }
         .video-container { background: #000; border-radius: 1.25rem; overflow: hidden; margin-bottom: 1rem; min-height: 200px; position: relative; }
-        video, .iframe-container { width: 100%; aspect-ratio: 16/9; display: block; }
-        .iframe-container { position: relative; }
-        .iframe-container iframe { width: 100%; height: 100%; border: 0; }
-        .guest-overlay { position: absolute; top:0; left:0; width:100%; height:100%; z-index:10; cursor: default; }
+        video { width: 100%; aspect-ratio: 16/9; display: block; }
         .custom-controls { background: linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.4)); padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .ctrl-btn { background: rgba(255,255,255,0.15); border: none; color: white; width: 36px; height: 36px; border-radius: 36px; cursor: pointer; font-size: 1rem; }
         .ctrl-btn:hover { background: #3b82f6; transform: scale(1.05); }
@@ -203,12 +200,12 @@
                 </div>
             </div>
             <div id="hostControls" class="host-controls">
-                <input type="text" id="videoUrlInput" placeholder="YouTube, VK, Rutube, MP4 ссылка...">
+                <input type="text" id="videoUrlInput" placeholder="Ссылка на MP4 видео">
                 <button id="loadVideoBtn">📥 По ссылке</button>
                 <input type="file" id="videoFileInput" accept="video/*" style="display: none;">
                 <button id="uploadFileBtn">📁 Загрузить файл</button>
             </div>
-            <div id="statusMessage" class="status-msg">✨ Введите ссылку или загрузите файл</div>
+            <div id="statusMessage" class="status-msg">✨ Введите ссылку на MP4 или загрузите файл</div>
         </div>
         <div class="chat-sidebar">
             <div class="participants-header">👥 Участники (<span id="participantsCount">0</span>)</div>
@@ -225,7 +222,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 (function(){
-    // === DOM элементы ===
+    // DOM элементы
     const menuContainer = document.getElementById('menuContainer');
     const roomContainer = document.getElementById('roomContainer');
     const createRoomBtn = document.getElementById('createRoomBtn');
@@ -274,226 +271,93 @@
     const guestMuteBtn = document.getElementById('guestMuteBtn');
     const guestVolumeSlider = document.getElementById('guestVolumeSlider');
 
-    // === Состояния ===
+    // Состояния
     let socket = null;
     let currentRoomId = null;
     let currentRoomPassword = null;
     let isHost = false;
     let currentUsername = '';
     let video = null;
-    let ytPlayer = null;
-    let currentMode = 'none';
+    let currentMode = 'none'; // только 'mp4' или 'none'
     let syncLock = false;
-    let ytApiReady = false;
-    let pendingYtCallbacks = [];
 
-    // === Определение типов видео ===
-    function getYouTubeVideoId(url) {
-        const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
-        return match ? match[1] : null;
-    }
-    function getRutubeId(url) {
-        let match = url.match(/rutube\.ru\/video\/([a-zA-Z0-9]+)/);
-        if(match) return match[1];
-        match = url.match(/rutube\.ru\/play\/embed\/([a-zA-Z0-9]+)/);
-        return match ? match[1] : null;
-    }
-    function getVkIds(url) {
-        let match = url.match(/vk\.com\/video(-?\d+)_(\d+)/);
-        if(match) return { oid: match[1], id: match[2] };
-        match = url.match(/vkvideo\.ru\/video(-?\d+)_(\d+)/);
-        if(match) return { oid: match[1], id: match[2] };
-        match = url.match(/vk\.com\/video_ext\.php\?oid=(-?\d+)&id=(\d+)/);
-        return match ? { oid: match[1], id: match[2] } : null;
-    }
+    // Определение типа видео (только MP4)
     function getVideoType(url) {
         url = url.trim();
-        const rtId = getRutubeId(url);
-        if(rtId) return { type: 'rutube', videoId: rtId };
-        const vk = getVkIds(url);
-        if(vk) return { type: 'vk', oid: vk.oid, id: vk.id };
-        const ytId = getYouTubeVideoId(url);
-        if(ytId) return { type: 'youtube', videoId: ytId };
-        if(url.match(/\.(mp4|webm|m4v)$/i) || (url.startsWith('http') && !url.includes('youtube.com') && !url.includes('rutube.ru') && !url.includes('vk.com') && !url.includes('vkvideo.ru'))) {
+        if (url.match(/\.(mp4|webm|m4v)$/i) || url.startsWith('http')) {
             return { type: 'mp4', url: url };
         }
-        return null;
-    }
-    function getEmbedUrl(type, data) {
-        if(type === 'youtube') return `https://www.youtube.com/embed/${data.videoId}?enablejsapi=1`;
-        if(type === 'rutube') return `https://rutube.ru/play/embed/${data.videoId}`;
-        if(type === 'vk') return `https://vk.com/video_ext.php?oid=${data.oid}&id=${data.id}&hd=1&autoplay=0`;
         return null;
     }
 
     function setStatus(text, isError=false) { statusDiv.textContent = text; statusDiv.style.color = isError ? '#fecaca' : '#94a3b8'; }
     function formatTime(sec) { if(isNaN(sec)) return '00:00'; const mins=Math.floor(sec/60); const s=Math.floor(sec%60); return `${mins.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }
     function updateProgress(){
-        if(currentMode === 'mp4' && video && video.duration){
+        if(video && video.duration){
             const percent = (video.currentTime / video.duration)*100;
             progressFill.style.width = `${percent}%`;
             timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
-        } else if(currentMode === 'youtube' && ytPlayer && ytPlayer.getDuration){
-            const current = ytPlayer.getCurrentTime();
-            const duration = ytPlayer.getDuration();
-            if(duration){
-                const percent = (current/duration)*100;
-                progressFill.style.width = `${percent}%`;
-                timeDisplay.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
-            }
         }
     }
 
-    // YouTube API
-    function loadYouTubeAPI(callback){
-        if(ytApiReady){ callback(); return; }
-        pendingYtCallbacks.push(callback);
-        if(document.getElementById('youtube-api-script')) return;
-        const tag = document.createElement('script');
-        tag.id = 'youtube-api-script';
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.getElementsByTagName('script')[0].parentNode.insertBefore(tag, document.getElementsByTagName('script')[0]);
-        window.onYouTubeIframeAPIReady = function(){
-            ytApiReady = true;
-            pendingYtCallbacks.forEach(cb=>cb());
-            pendingYtCallbacks = [];
+    // Отображение видео у хоста
+    function displayVideoForHost(url){
+        videoContainer.innerHTML = '';
+        currentMode = 'mp4';
+        const newVideo = document.createElement('video');
+        newVideo.id = 'mainVideo';
+        newVideo.style.width='100%'; newVideo.style.display='block';
+        newVideo.preload='metadata'; newVideo.src = url;
+        videoContainer.appendChild(newVideo);
+        video = newVideo;
+        video.addEventListener('timeupdate', updateProgress);
+        video.addEventListener('loadedmetadata', updateProgress);
+        video.load();
+        video.onloadedmetadata = ()=>setStatus('MP4 видео загружено');
+        video.onerror = ()=>setStatus('Ошибка загрузки MP4',true);
+        video.addEventListener('play', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: true }); });
+        video.addEventListener('pause', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: false }); });
+        video.addEventListener('seeked', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: !video.paused }); });
+    }
+
+    // Отображение видео у гостя
+    function displayVideoForGuest(url, currentTime, isPlaying){
+        videoContainer.innerHTML = '';
+        currentMode = 'mp4';
+        const newVideo = document.createElement('video');
+        newVideo.muted = true;
+        newVideo.playsInline = true;
+        newVideo.style.width = '100%';
+        newVideo.style.display = 'block';
+        newVideo.preload = 'auto';
+        newVideo.src = url;
+        videoContainer.appendChild(newVideo);
+        video = newVideo;
+        video.addEventListener('timeupdate', updateProgress);
+        video.addEventListener('loadedmetadata', updateProgress);
+        const applyState = () => {
+            if(!video) return;
+            video.currentTime = currentTime;
+            if(isPlaying) video.play().catch(e=>console.warn);
+            else video.pause();
         };
-    }
-    function createYouTubePlayer(containerId, videoId, isHostPlayer, onReady, onState){
-        return new YT.Player(containerId, {
-            height:'100%', width:'100%', videoId:videoId,
-            playerVars: { controls: isHostPlayer ? 1 : 0, disablekb: isHostPlayer ? 0 : 1, modestbranding:1, rel:0, showinfo:0, fs:1, enablejsapi:1 },
-            events: { onReady, onStateChange: onState }
-        });
-    }
-
-    // === ОТОБРАЖЕНИЕ ВИДЕО (ХОСТ) ===
-    function displayVideoForHost(type, data){
-        videoContainer.innerHTML = '';
-        currentMode = type;
-        if(type === 'mp4'){
-            const newVideo = document.createElement('video');
-            newVideo.id = 'mainVideo';
-            newVideo.style.width='100%'; newVideo.style.display='block';
-            newVideo.preload='metadata'; newVideo.src = data.url;
-            videoContainer.appendChild(newVideo);
-            video = newVideo;
-            video.addEventListener('timeupdate', updateProgress);
-            video.addEventListener('loadedmetadata', updateProgress);
-            video.load();
-            video.onloadedmetadata = ()=>setStatus('MP4 видео загружено');
-            video.onerror = ()=>setStatus('Ошибка загрузки MP4',true);
-            video.addEventListener('play', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: true }); });
-            video.addEventListener('pause', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: false }); });
-            video.addEventListener('seeked', ()=>{ if(!syncLock && isHost) socket.emit('sync', { roomId: currentRoomId, currentTime: video.currentTime, isPlaying: !video.paused }); });
-        } else if(type === 'youtube'){
-            const containerId = 'yt-host-player';
-            const div = document.createElement('div');
-            div.id=containerId; div.style.width='100%'; div.style.aspectRatio='16/9';
-            videoContainer.appendChild(div);
-            loadYouTubeAPI(()=>{
-                ytPlayer = createYouTubePlayer(containerId, data.videoId, true,
-                    ()=>{ console.log('YouTube host ready'); setStatus('YouTube плеер готов'); updateProgress(); },
-                    (event)=>{
-                        if(syncLock) return;
-                        if(event.data === YT.PlayerState.PLAYING) socket.emit('sync', { roomId: currentRoomId, currentTime: ytPlayer.getCurrentTime(), isPlaying: true });
-                        else if(event.data === YT.PlayerState.PAUSED) socket.emit('sync', { roomId: currentRoomId, currentTime: ytPlayer.getCurrentTime(), isPlaying: false });
-                    }
-                );
-            });
-        } else if(type === 'rutube' || type === 'vk'){
-            const embedUrl = getEmbedUrl(type, data);
-            const container = document.createElement('div');
-            container.className='iframe-container';
-            const iframe = document.createElement('iframe');
-            iframe.src = embedUrl;
-            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-            iframe.allowFullscreen = true;
-            container.appendChild(iframe);
-            videoContainer.appendChild(container);
-            video = null;
-            setStatus(`${type==='rutube'?'Rutube':'VK Video'} плеер загружен. Управление play/pause через панель. Синхронизация только если платформа поддерживает.`);
-        }
-    }
-
-    // === ОТОБРАЖЕНИЕ ВИДЕО (ГОСТЬ) ===
-    function displayVideoForGuest(type, data, currentTime, isPlaying){
-        videoContainer.innerHTML = '';
-        currentMode = type;
-        if(type === 'mp4'){
-            const newVideo = document.createElement('video');
-            newVideo.muted=true; newVideo.playsInline=true;
-            newVideo.style.width='100%'; newVideo.style.display='block';
-            newVideo.preload='auto'; newVideo.src = data.url;
-            videoContainer.appendChild(newVideo);
-            video = newVideo;
-            video.addEventListener('timeupdate', updateProgress);
-            video.addEventListener('loadedmetadata', updateProgress);
-            const applyState = () => {
-                if(!video) return;
-                video.currentTime = currentTime;
-                if(isPlaying) video.play().catch(e=>console.warn);
-                else video.pause();
-            };
-            if(video.readyState >= 1) applyState();
-            else video.addEventListener('canplay', applyState, { once: true });
-            video.load();
-        } else if(type === 'youtube'){
-            const containerId = 'yt-guest-player';
-            const div = document.createElement('div');
-            div.id=containerId; div.style.width='100%'; div.style.aspectRatio='16/9';
-            videoContainer.appendChild(div);
-            loadYouTubeAPI(()=>{
-                ytPlayer = createYouTubePlayer(containerId, data.videoId, false,
-                    ()=>{
-                        ytPlayer.seekTo(currentTime, true);
-                        if(isPlaying) ytPlayer.playVideo();
-                        else ytPlayer.pauseVideo();
-                    }, null);
-            });
-        } else if(type === 'vk' || type === 'rutube'){
-            const embedUrl = getEmbedUrl(type, data);
-            const container = document.createElement('div');
-            container.className='iframe-container';
-            const iframe = document.createElement('iframe');
-            iframe.src = embedUrl;
-            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-            iframe.allowFullscreen = true;
-            container.appendChild(iframe);
-            videoContainer.appendChild(container);
-            video = null;
-            const overlay = document.createElement('div');
-            overlay.className = 'guest-overlay';
-            container.appendChild(overlay);
-        }
+        if(video.readyState >= 1) applyState();
+        else video.addEventListener('canplay', applyState, { once: true });
+        video.load();
     }
 
     function loadVideoByUrl(url){
         if(!isHost) return;
         const typeInfo = getVideoType(url);
-        if(!typeInfo){ setStatus('Неподдерживаемый формат ссылки', true); return; }
+        if(!typeInfo){ setStatus('Неподдерживаемый формат (только MP4/WebM)', true); return; }
         setStatus('Загрузка видео...');
-        if(typeInfo.type === 'mp4'){
-            displayVideoForHost('mp4', { url: typeInfo.url });
-            socket.emit('loadVideo', { roomId: currentRoomId, videoUrl: typeInfo.url, embedType: 'mp4', extra: {} });
-        } else if(typeInfo.type === 'youtube'){
-            displayVideoForHost('youtube', { videoId: typeInfo.videoId });
-            socket.emit('loadVideo', { roomId: currentRoomId, videoUrl: url, embedType: 'youtube', extra: { videoId: typeInfo.videoId } });
-        } else if(typeInfo.type === 'rutube'){
-            displayVideoForHost('rutube', { videoId: typeInfo.videoId });
-            socket.emit('loadVideo', { roomId: currentRoomId, videoUrl: url, embedType: 'rutube', extra: { videoId: typeInfo.videoId } });
-        } else if(typeInfo.type === 'vk'){
-            displayVideoForHost('vk', { oid: typeInfo.oid, id: typeInfo.id });
-            socket.emit('loadVideo', { roomId: currentRoomId, videoUrl: url, embedType: 'vk', extra: { oid: typeInfo.oid, id: typeInfo.id } });
-        }
+        displayVideoForHost(typeInfo.url);
+        socket.emit('loadVideo', { roomId: currentRoomId, videoUrl: typeInfo.url, embedType: 'mp4', extra: {} });
     }
 
-    function applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra }){
+    function applySyncState({ videoUrl, embedType, currentTime, isPlaying }){
         if(isHost) return;
-        if(embedType === 'mp4') displayVideoForGuest('mp4', { url: videoUrl }, currentTime, isPlaying);
-        else if(embedType === 'youtube' && extra && extra.videoId) displayVideoForGuest('youtube', { videoId: extra.videoId }, currentTime, isPlaying);
-        else if(embedType === 'rutube' && extra && extra.videoId) displayVideoForGuest('rutube', { videoId: extra.videoId }, currentTime, isPlaying);
-        else if(embedType === 'vk' && extra && extra.oid && extra.id) displayVideoForGuest('vk', { oid: extra.oid, id: extra.id }, currentTime, isPlaying);
+        if(embedType === 'mp4') displayVideoForGuest(videoUrl, currentTime, isPlaying);
     }
 
     // Чат и участники
@@ -540,7 +404,7 @@
     function leaveRoom(){ if(socket) socket.disconnect(); window.location.reload(); }
     function showRoomInterface(){ menuContainer.classList.add('hidden'); roomContainer.classList.remove('hidden'); updateUIForRole(); }
 
-    // === Socket.IO ===
+    // Socket.IO
     function initSocketAndJoin(roomId, password, username, isCreator=false){
         if(socket) socket.disconnect();
         socket = io({ transports: ['websocket','polling'], reconnection: true });
@@ -575,28 +439,19 @@
         });
         socket.on('connect_error', (err)=>{ console.error(err); setStatus('❌ Ошибка подключения к серверу',true); });
         socket.on('syncState', (state)=>applySyncState(state));
-        socket.on('videoLoaded', ({ videoUrl, embedType, currentTime, isPlaying, extra })=>{
-            if(!isHost) applySyncState({ videoUrl, embedType, currentTime, isPlaying, extra });
+        socket.on('videoLoaded', ({ videoUrl, embedType, currentTime, isPlaying })=>{
+            if(!isHost) applySyncState({ videoUrl, embedType, currentTime, isPlaying });
         });
         socket.on('sync', ({ currentTime, isPlaying, timestamp })=>{
             if(isHost) return;
             const now = Date.now();
             const drift = (now - timestamp)/1000;
             let targetTime = currentTime + drift;
-            if(currentMode === 'mp4' && video){
+            if(video){
                 let diff = Math.abs(video.currentTime - targetTime);
                 if(diff > 1.2) video.currentTime = targetTime;
                 if(isPlaying && video.paused) video.play().catch(()=>{});
                 if(!isPlaying && !video.paused) video.pause();
-            } else if(currentMode === 'youtube' && ytPlayer){
-                let diff = Math.abs(ytPlayer.getCurrentTime() - targetTime);
-                if(diff > 1.5) ytPlayer.seekTo(targetTime, true);
-                if(isPlaying) ytPlayer.playVideo(); else ytPlayer.pauseVideo();
-            } else if(currentMode === 'vk' || currentMode === 'rutube'){
-                const iframeElem = document.querySelector('.iframe-container iframe');
-                if(iframeElem && iframeElem.contentWindow){
-                    iframeElem.contentWindow.postMessage({ type: 'sync', time: targetTime, playing: isPlaying }, '*');
-                }
             }
         });
         socket.on('chatMessage', (msg)=>addChatMessage(msg.username, msg.text, false, msg.timestamp));
@@ -604,7 +459,7 @@
         socket.on('roomClosed', (msg)=>{ alert(msg); leaveRoom(); });
     }
 
-    // === НАСТРОЙКА ОБРАБОТЧИКОВ ===
+    // Настройка обработчиков
     function setupEventListeners(){
         createRoomBtn.onclick = ()=>{ createForm.classList.remove('hidden'); joinForm.classList.add('hidden'); menuInfo.textContent=''; };
         joinRoomBtn.onclick = ()=>{ joinForm.classList.remove('hidden'); createForm.classList.add('hidden'); menuInfo.textContent=''; };
@@ -635,19 +490,16 @@
         if(copyInviteLinkBtn) copyInviteLinkBtn.onclick = ()=>{ if(currentRoomId && currentRoomPassword) copyToClipboard(`${window.location.origin}/join?roomId=${currentRoomId}&password=${currentRoomPassword}`, '🔗 Ссылка скопирована'); else setStatus('❌ Комната не создана',true); };
         playPauseBtn.onclick = ()=>{
             if(!isHost) return;
-            if(currentMode === 'mp4' && video) video.paused ? video.play() : video.pause();
-            else if(currentMode === 'youtube' && ytPlayer){ if(ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); else ytPlayer.playVideo(); }
-            else if(currentMode === 'vk'){ const iframe = document.querySelector('.iframe-container iframe'); if(iframe && iframe.contentWindow){ iframe.contentWindow.postMessage({ command: iframe.contentWindow.__vkPlaying ? 'pause' : 'play', value:1 }, '*'); iframe.contentWindow.__vkPlaying = !iframe.contentWindow.__vkPlaying; } }
-            else if(currentMode === 'rutube') setStatus('Синхронизация Rutube не поддерживается', true);
+            if(video) video.paused ? video.play() : video.pause();
         };
-        stopBtn.onclick = ()=>{ if(isHost && currentMode === 'mp4' && video){ video.pause(); video.currentTime=0; } };
-        rewindBtn.onclick = ()=>{ if(isHost && currentMode === 'mp4' && video) video.currentTime = Math.max(0, video.currentTime-10); };
-        forwardBtn.onclick = ()=>{ if(isHost && currentMode === 'mp4' && video) video.currentTime = Math.min(video.duration, video.currentTime+10); };
-        progressBarBg.onclick = (e)=>{ if(isHost && currentMode === 'mp4' && video && video.duration){ const rect = progressBarBg.getBoundingClientRect(); let percent = (e.clientX - rect.left)/rect.width; percent = Math.min(1, Math.max(0, percent)); video.currentTime = percent * video.duration; } };
-        volumeSlider.oninput = ()=>{ if(video && currentMode === 'mp4') video.volume = volumeSlider.value; };
-        muteBtn.onclick = ()=>{ if(video && currentMode === 'mp4') video.muted = !video.muted; };
-        guestVolumeSlider.oninput = ()=>{ if(video && currentMode === 'mp4') video.volume = guestVolumeSlider.value; };
-        guestMuteBtn.onclick = ()=>{ if(video && currentMode === 'mp4') video.muted = !video.muted; };
+        stopBtn.onclick = ()=>{ if(isHost && video){ video.pause(); video.currentTime=0; } };
+        rewindBtn.onclick = ()=>{ if(isHost && video) video.currentTime = Math.max(0, video.currentTime-10); };
+        forwardBtn.onclick = ()=>{ if(isHost && video) video.currentTime = Math.min(video.duration, video.currentTime+10); };
+        progressBarBg.onclick = (e)=>{ if(isHost && video && video.duration){ const rect = progressBarBg.getBoundingClientRect(); let percent = (e.clientX - rect.left)/rect.width; percent = Math.min(1, Math.max(0, percent)); video.currentTime = percent * video.duration; } };
+        volumeSlider.oninput = ()=>{ if(video) video.volume = volumeSlider.value; };
+        muteBtn.onclick = ()=>{ if(video) video.muted = !video.muted; };
+        guestVolumeSlider.oninput = ()=>{ if(video) video.volume = guestVolumeSlider.value; };
+        guestMuteBtn.onclick = ()=>{ if(video) video.muted = !video.muted; };
         loadVideoBtn.onclick = ()=>loadVideoByUrl(videoUrlInput.value);
         if (uploadFileBtn && videoFileInput) {
             uploadFileBtn.onclick = () => videoFileInput.click();
@@ -673,26 +525,21 @@
                     }
                 } catch (err) {
                     console.error(err);
-                    setStatus('❌ Ошибка сети при загрузке файла (возможно, соединение разорвано)', true);
+                    setStatus('❌ Ошибка сети при загрузке файла', true);
                 }
                 videoFileInput.value = '';
             };
         }
     }
 
-    // === Периодическая отправка состояния от хоста (раз в 3 сек) ===
+    // Периодическая отправка состояния от хоста (раз в 3 сек)
     setInterval(()=>{
         if(!isHost) return;
-        let currentTime = 0;
-        let isPlayingVal = false;
-        if(currentMode === 'mp4' && video){
-            currentTime = video.currentTime;
-            isPlayingVal = !video.paused;
-        } else if(currentMode === 'youtube' && ytPlayer){
-            currentTime = ytPlayer.getCurrentTime();
-            isPlayingVal = ytPlayer.getPlayerState() === YT.PlayerState.PLAYING;
-        } else return;
-        socket.emit('sync', { roomId: currentRoomId, currentTime, isPlaying: isPlayingVal });
+        if(video){
+            let currentTime = video.currentTime;
+            let isPlayingVal = !video.paused;
+            socket.emit('sync', { roomId: currentRoomId, currentTime, isPlaying: isPlayingVal });
+        }
     }, 3000);
 
     // Автоматическое присоединение по ссылке
