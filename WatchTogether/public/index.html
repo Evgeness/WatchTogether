@@ -516,9 +516,9 @@
                 </div>
                 <div id="hostControls" class="video-source">
                     <input type="text" id="videoUrlInput" placeholder="Ссылка на MP4 видео">
-                    <button id="loadVideoBtn">📥 По ссылке</button>
+                    <button id="loadVideoBtn">По ссылке</button>
                     <input type="file" id="videoFileInput" accept="video/*" style="display: none;">
-                    <button id="uploadFileBtn">📁 Загрузить файл</button>
+                    <button id="uploadFileBtn">Загрузить файл</button>
                 </div>
                 <div id="statusMessage" class="status-msg"></div>
             </div>
@@ -780,7 +780,7 @@
                             roomIdSpan.textContent = currentRoomId;
                             roomPasswordSpan.textContent = currentRoomPassword;
                             updateUIForRole();
-                            setStatus('✅ Вы присоединились к комнате');
+                            setStatus('Вы присоединились к комнате');
                         } else {
                             menuInfo.textContent = 'Ошибка: '+response.error;
                             socket.disconnect();
@@ -869,7 +869,7 @@
             videoFileInput.onchange = async () => {
                 const file = videoFileInput.files[0];
                 if(!file) return;
-                setStatus(`📤 Загрузка ${file.name}...`);
+                setStatus(`Загрузка ${file.name}...`);
                 const fd = new FormData();
                 fd.append('video', file);
                 try {
