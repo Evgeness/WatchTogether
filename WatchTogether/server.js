@@ -154,7 +154,7 @@ app.post('/upload-video', (req, res) => {
             return res.status(400).json({ error: 'Файл не получен' });
         }
         const sizeMB = (req.file.size / 1024 / 1024).toFixed(2);
-        console.log(`✅ Загружен: ${req.file.filename} (${sizeMB} MB)`);
+        console.log(`Загружен: ${req.file.filename} (${sizeMB} MB)`);
         res.json({ url: `/uploads/${req.file.filename}` });
     });
 });
