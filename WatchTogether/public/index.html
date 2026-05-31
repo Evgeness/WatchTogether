@@ -765,9 +765,9 @@
                             roomIdSpan.textContent = currentRoomId;
                             roomPasswordSpan.textContent = currentRoomPassword;
                             updateUIForRole();
-                            setStatus(`✅ Комната создана! ID: ${response.roomId}  Пароль: ${response.password}`);
+                            setStatus(`Комната создана! ID: ${response.roomId}  Пароль: ${response.password}`);
                         } else {
-                            menuInfo.textContent = '❌ Ошибка: '+response.error;
+                            menuInfo.textContent = 'Ошибка: '+response.error;
                         }
                     });
                 } else {
@@ -782,13 +782,13 @@
                             updateUIForRole();
                             setStatus('✅ Вы присоединились к комнате');
                         } else {
-                            menuInfo.textContent = '❌ Ошибка: '+response.error;
+                            menuInfo.textContent = 'Ошибка: '+response.error;
                             socket.disconnect();
                         }
                     });
                 }
             });
-            socket.on('connect_error', () => setStatus('❌ Ошибка подключения к серверу', true));
+            socket.on('connect_error', () => setStatus('Ошибка подключения к серверу', true));
             socket.on('syncState', (state) => applySyncState(state));
             socket.on('videoLoaded', ({ videoUrl, embedType, currentTime, isPlaying }) => {
                 if(!isHost) applySyncState({ videoUrl, embedType, currentTime, isPlaying });
@@ -834,18 +834,18 @@
             copyRoomAndPasswordBtn.onclick = () => {
                 if (currentRoomId && currentRoomPassword) {
                     const textToCopy = `${currentRoomId}\n${currentRoomPassword}`;
-                    navigator.clipboard.writeText(textToCopy).then(() => setStatus('✅ ID комнаты и пароль скопированы'));
+                    navigator.clipboard.writeText(textToCopy).then(() => setStatus('ID комнаты и пароль скопированы'));
                 } else if (currentRoomId) {
-                    navigator.clipboard.writeText(currentRoomId).then(() => setStatus('✅ ID комнаты скопирован'));
+                    navigator.clipboard.writeText(currentRoomId).then(() => setStatus('ID комнаты скопирован'));
                 } else if (currentRoomPassword) {
-                    navigator.clipboard.writeText(currentRoomPassword).then(() => setStatus('🔐 Пароль скопирован'));
+                    navigator.clipboard.writeText(currentRoomPassword).then(() => setStatus('Пароль скопирован'));
                 }
             };
 
             copyInviteLinkBtn.onclick = () => {
                 if(currentRoomId && currentRoomPassword) {
                     const link = `${window.location.origin}?roomId=${currentRoomId}&password=${currentRoomPassword}`;
-                    navigator.clipboard.writeText(link).then(()=>setStatus('🔗 Ссылка скопирована'));
+                    navigator.clipboard.writeText(link).then(()=>setStatus('Ссылка скопирована'));
                 }
             };
             playPauseBtn.onclick = () => { if(isHost && video) video.paused ? video.play() : video.pause(); };
@@ -876,10 +876,10 @@
                     const res = await fetch('/upload-video', { method: 'POST', body: fd });
                     if(res.ok) {
                         const data = await res.json();
-                        setStatus('✅ Файл загружен, загружаем видео...');
+                        setStatus('Файл загружен, загружаем видео...');
                         loadVideoByUrl(data.url);
-                    } else setStatus('❌ Ошибка загрузки файла', true);
-                } catch(err) { setStatus('❌ Ошибка сети', true); }
+                    } else setStatus('Ошибка загрузки файла', true);
+                } catch(err) { setStatus('Ошибка сети', true); }
                 videoFileInput.value = '';
             };
         }
