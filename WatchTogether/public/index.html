@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>WatchTogether — фиксированный размер 1440x1024</title>
+    <title>WatchTogether — комната с улучшенным прогрессом</title>
     <style>
-        /* ----- ГЛОБАЛЬНЫЕ СТИЛИ С ФИКСИРОВАННЫМ РАЗМЕРОМ ----- */
+        /* ===== СБРОС И БАЗОВЫЕ СТИЛИ ===== */
         * {
             margin: 0;
             padding: 0;
@@ -19,502 +19,500 @@
             min-height: 100vh;
             font-family: 'Segoe UI', 'Inter', 'Courier New', monospace;
         }
-        .fixed-screen {
-            width: 1440px;
-            height: 1024px;
-            background: linear-gradient(116.82deg, #0d152b, #1c283e);
-            overflow-y: auto;
-            overflow-x: hidden;
-            position: relative;
-            box-shadow: 0 0 30px rgba(0,0,0,0.5);
-        }
-        .fixed-screen::-webkit-scrollbar {
-            width: 8px;
-        }
-        .fixed-screen::-webkit-scrollbar-track {
-            background: #1e293b;
-        }
-        .fixed-screen::-webkit-scrollbar-thumb {
-            background: #3b82f6;
-            border-radius: 4px;
+
+        :root {
+            --color-dimgray: rgba(97, 64, 64, 0.43);
+            --color-gainsboro: #d9d9d9;
+            --color-gray-100: rgba(45, 12, 12, 0.43);
+            --color-gray-200: rgba(23, 2, 3, 0.2);
+            --color-powderblue: #cdecf7;
+            --br-25: 25px;
+            --br-30: 30px;
+            --shadow-drop: 18px 15px 50px rgba(0, 0, 0, 0.25);
         }
 
-        /* ----- ОБЩИЕ СТИЛИ ИНТЕРФЕЙСА ----- */
-        button, .clickable {
+        button {
             background: none;
             border: none;
             font-family: inherit;
-            font-size: 14px;
-            cursor: pointer;
-        }
-        button:hover { opacity: 0.85; transform: scale(1.02); transition: 0.1s; }
-        input, textarea {
-            font-family: monospace;
-            background: #0f172a;
-            border: 1px solid #334155;
-            color: white;
-            padding: 8px 12px;
-            border-radius: 30px;
-            outline: none;
-        }
-        input::placeholder, textarea::placeholder {
-            color: #94a3b8;
-        }
-        ul { list-style: none; }
-
-        /* ----- МЕНЮ (ВХОД / СОЗДАНИЕ) ----- */
-        .menu-container {
-            max-width: 500px;
-            margin: 100px auto;
-            background: #0f172a;
-            border-radius: 30px;
-            padding: 30px;
-            text-align: center;
-            box-shadow: 0 25px 45px rgba(0,0,0,0.4);
-        }
-        .menu-container h1 {
-            font-size: 32px;
-            background: linear-gradient(135deg,#f0f9ff,#a5f3fc);
-            background-clip: text;
-            -webkit-background-clip: text;
-            color: transparent;
-            margin-bottom: 30px;
-        }
-        .row-buttons {
-            display: flex;
-            gap: 30px;
-            justify-content: center;
-            margin-bottom: 30px;
-        }
-        .btn-create-main, .btn-join-main {
-            background: #3b82f6;
-            padding: 10px 20px;
-            border-radius: 40px;
-            color: white;
-            font-weight: bold;
             cursor: pointer;
             transition: 0.2s;
-            width: 200px;
-            text-align: center;
-            display: inline-block;
-            font-size: 16px;
         }
-        .btn-create-main:hover, .btn-join-main:hover {
-            background: #2563eb;
+        button:hover { opacity: 0.85; transform: scale(1.02); }
+        .hidden { display: none !important; }
+
+        /* ===== ОСНОВНОЙ КОНТЕЙНЕР ===== */
+        .root {
+            width: 1440px;
+            height: 1024px;
+            background: #02060e;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
         }
-        .menu-form {
-            margin-top: 20px;
-            border-top: none;
-            padding-top: 20px;
+
+        /* ===== ФОНОВЫЙ СЛОЙ ===== */
+        .background-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
         }
-        .input-field {
+        .gradient-background {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(165.48% 103.34% at -3.72% 40.38%,
+                    rgba(0, 0, 0, 0.2) 42.12%,
+                    rgba(172, 0, 0, 0.2) 46.17%,
+                    rgba(0, 0, 0, 0.2) 51.07%),
+                linear-gradient(223.31deg, rgba(0, 0, 0, 0.2), rgba(225, 0, 0, 0.2)),
+                radial-gradient(194% 148.97% at 106.46% -23.98%,
+                    rgba(0, 0, 0, 0.3) 41.31%,
+                    rgba(213, 10, 14, 0.3) 50%,
+                    rgba(0, 0, 0, 0.3) 56.04%),
+                linear-gradient(180deg,
+                    rgba(184, 0, 0, 0.2),
+                    rgba(0, 0, 0, 0.2) 50%,
+                    rgba(0, 0, 0, 0.2)),
+                radial-gradient(350.06% 53.5% at 55.24% 88.39%,
+                    #000 37.13%,
+                    #c5000a 50.32%,
+                    #000 63.77%);
+        }
+        .bottom-bar {
+            position: absolute;
+            bottom: 0; left: 0;
             width: 100%;
-            margin-bottom: 15px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.8);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
         }
-        .form-buttons {
+
+        /* ===== ГЛАВНОЕ МЕНЮ (СТЕКЛЯННАЯ КАРТОЧКА) ===== */
+        #menuContainer {
+            position: absolute;
+            top: 43%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 452px;
+            background: var(--color-gray-200);
+            backdrop-filter: blur(60px);
+            border-radius: var(--br-30);
+            box-shadow: var(--shadow-drop);
+            padding: 30px 20px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            margin-top: 10px;
-        }
-        .btn-primary, .btn-secondary {
-            background: #22c55e;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 40px;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-            font-size: 16px;
-        }
-        .btn-secondary {
-            background: #475569;
-        }
-        .hidden { display: none !important; }
-        .info-text { color: #f87171; margin-top: 15px; }
-
-        /* ----- КОМНАТА ----- */
-        .room-container {
-            display: flex;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 30px;
-            padding: 30px;
-            background: transparent;
+            z-index: 20;
         }
-        .left-column {
-            flex: 2;
-            min-width: 380px;
-            background: rgba(15,23,42,0.7);
-            border-radius: 30px;
-            padding: 20px;
-            backdrop-filter: blur(4px);
+        .logo-text { font-size: 28px; color: var(--color-gainsboro); text-align: center; }
+        .row-buttons { display: flex; gap: 20px; justify-content: center; align-items: center; }
+        .btn-create-main, .btn-join-main {
+            width: 171px; height: 44px; border-radius: var(--br-25);
+            background: var(--color-gray-100); color: var(--color-powderblue);
+            font-size: 14.6px; display: flex; align-items: center; justify-content: center; gap: 8px;
+            border: none; cursor: pointer;
         }
-        .right-column {
-            flex: 1;
-            min-width: 300px;
-            background: rgba(15,23,42,0.7);
-            border-radius: 30px;
+        .btn-create-main:hover, .btn-join-main:hover { background: var(--color-dimgray); }
+        .btn-main-icon { height: 26px; width: 26px; }
+
+        .form-container { width: 100%; display: flex; flex-direction: column; gap: 18px; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-label { font-size: 11.6px; color: #6A7179; }
+        .input-field {
+            width: 100%; background: var(--color-gray-100); border: none; outline: none;
+            border-radius: var(--br-25); padding: 12px 18px; font-size: 14px; color: #fff;
+            font-family: inherit;
+        }
+        .input-field::placeholder { color: #9a9ea8; font-size: 12px; }
+        .input-field:focus { background: rgba(45, 12, 12, 0.7); box-shadow: 0 0 0 2px rgba(205, 236, 247, 0.4); }
+        .panel-buttons { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+        .btn-panel {
+            width: 100%; height: 47px; border-radius: var(--br-25);
+            background: var(--color-gray-100); color: #fff; font-size: 21px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            border: none; cursor: pointer;
+        }
+        .btn-panel.primary { background: rgba(45, 12, 12, 0.6); }
+        .btn-panel.secondary { background: rgba(45, 12, 12, 0.4); }
+        .btn-panel:hover { background: var(--color-dimgray); }
+
+        /* ===== КОМНАТА (СТЕКЛЯННЫЙ БЛОК С ОТСТУПАМИ) ===== */
+        #roomContainer {
+            position: absolute;
+            top: 5%;
+            left: 5%;
+            right: 5%;
+            bottom: 200px;
+            background: var(--color-gray-200);
+            backdrop-filter: blur(60px);
+            border-radius: var(--br-30);
+            box-shadow: var(--shadow-drop);
+            display: flex;
+            flex-direction: column;
             padding: 20px;
-            backdrop-filter: blur(4px);
+            box-sizing: border-box;
+            z-index: 30;
+            color: #fff;
         }
 
-        /* Верхняя панель */
+        /* ===== ВЕРХНЯЯ ПАНЕЛЬ КОМНАТЫ ===== */
         .top-bar {
-            background: rgba(0,0,0,0.3);
-            border-radius: 50px;
-            padding: 8px 20px;
-            margin-bottom: 20px;
             display: flex;
             flex-wrap: wrap;
-            align-items: baseline;
             justify-content: space-between;
-            gap: 24px;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(4px);
         }
-        .left-group, .right-group {
+        .left-group {
             display: flex;
             flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .left-group .row-1 {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .left-group .row-1 .top-bar-item {
+            display: inline-flex;
             align-items: baseline;
-            gap: 24px;
+            gap: 8px;
+            color: #cbd5e6;
+            font-size: 14.6px;
+            white-space: nowrap;
+        }
+        .left-group .row-1 .top-bar-item strong {
+            color: var(--color-powderblue);
+            background: rgba(45, 12, 12, 0.43);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: normal;
+        }
+        .left-group .row-2 {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        .right-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
         }
         .top-bar-item {
             display: inline-flex;
             align-items: baseline;
             gap: 8px;
             color: #cbd5e6;
-            font-size: 15px;
+            font-size: 14.6px;
             white-space: nowrap;
         }
         .top-bar-item strong {
-            color: #f97316;
-            background: #1e293b;
+            color: var(--color-powderblue);
+            background: rgba(45, 12, 12, 0.43);
             padding: 2px 8px;
             border-radius: 20px;
             font-weight: normal;
         }
-        .top-bar-item button {
-            background: #3b82f6;
-            border: none;
-            padding: 4px 12px;
-            border-radius: 20px;
-            color: white;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        .leave-btn {
-            background: #ef4444 !important;
-        }
-        .copy-link-btn {
-            background: #22c55e !important;
-        }
 
-        .copy-room-btn {
-            background: #3b82f6;
+        /* Единый стиль для всех красных кнопок (покинуть, копировать) */
+        .btn-danger {
+            background: linear-gradient(0deg, #500004 10%, #ff0712);
             border: none;
-            padding: 6px 20px;
-            border-radius: 30px;
+            padding: 8px 20px;
+            border-radius: 25px;
             color: white;
+            font-weight: bold;
+            cursor: pointer;
             font-size: 14px;
-            cursor: pointer;
-            margin-bottom: 20px;
-            width: fit-content;
-        }
-        .copy-room-btn:hover {
-            background: #2563eb;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            width: auto;
         }
 
-        /* Видео */
+        /* ===== ОСНОВНАЯ ОБЛАСТЬ ===== */
+        .main-area { display: flex; gap: 20px; flex: 1; min-height: 0; }
+        .left-column { flex: 2; display: flex; flex-direction: column; gap: 10px; }
+        .right-column { flex: 1; display: flex; flex-direction: column; gap: 15px; min-width: 250px; }
+
         .video-container {
             background: black;
             border-radius: 20px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             overflow: hidden;
-            margin: 15px 0;
-            border: 1px solid #334155;
+            position: relative;
         }
-        video {
-            width: 100%;
-            aspect-ratio: 16/9;
-            display: block;
-        }
+        .video-container video { width: 100%; height: 100%; object-fit: contain; }
+        .video-placeholder { color: #666; font-size: 24px; }
+
         .player-controls {
             background: rgba(0,0,0,0.6);
-            padding: 10px;
+            padding: 10px 20px;
             border-radius: 40px;
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
             align-items: center;
-            justify-content: space-between;
+            backdrop-filter: blur(4px);
         }
         .ctrl-btn {
             background: rgba(255,255,255,0.2);
-            border: none;
-            width: 36px;
-            height: 36px;
+            width: 36px; height: 36px;
             border-radius: 50%;
             color: white;
             font-size: 18px;
-            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .ctrl-btn:hover { background: #3b82f6; }
-        .progress-container {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .progress-bar-bg {
-            flex: 1;
+        .progress-container { flex: 1; display: flex; align-items: center; gap: 10px; }
+        .time-display { font-family: monospace; font-size: 13px; color: white; white-space: nowrap; }
+        .volume-wrap { display: flex; align-items: center; gap: 8px; }
+
+        /* Кастомные ползунки (громкость и прогресс) */
+        .custom-range {
+            -webkit-appearance: none;
+            appearance: none;
             height: 6px;
-            background: #475569;
+            background: transparent;
+            cursor: pointer;
+            --fill-percent: 0%;
+        }
+        .custom-range::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
             border-radius: 3px;
+            background: linear-gradient(to right,
+                #c5000a 0%,
+                #c5000a var(--fill-percent),
+                #5e6470 var(--fill-percent),
+                #5e6470 100%);
+        }
+        .custom-range::-moz-range-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right,
+                #c5000a 0%,
+                #c5000a var(--fill-percent),
+                #5e6470 var(--fill-percent),
+                #5e6470 100%);
+        }
+        .custom-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border-radius: 50%;
+            border: 2px solid #c5000a;
+            margin-top: -4px;
             cursor: pointer;
         }
-        .progress-fill {
-            width: 0%;
-            height: 100%;
-            background: #f97316;
-            border-radius: 3px;
+        .custom-range::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border-radius: 50%;
+            border: 2px solid #c5000a;
+            cursor: pointer;
         }
-        .time-display {
-            font-family: monospace;
-            font-size: 13px;
-            color: white;
+        .progress-slider {
+            flex: 1;
+            width: 100%;
         }
-        .volume-wrap {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        /* ---- ИЗМЕНЁННЫЙ ПОЛЗУНОК ГРОМКОСТИ ---- */
         .volume-slider {
             width: 80px;
-            height: 2px;                /* высота трека уменьшена в два раза */
-            -webkit-appearance: none;
-            background: #475569;
-            border-radius: 1px;
-            margin: 0;
-            padding: 0;
-            outline: none;
         }
-        /* Трек для Firefox */
-        .volume-slider::-moz-range-track {
-            height: 2px;
-            background: #475569;
-            border-radius: 1px;
-        }
-        /* Ползунок для Chrome/Safari */
-        .volume-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 12px;
-            height: 12px;
-            background: linear-gradient(135deg, #b77cff, #ff8c00); /* градиент оранжево-фиолетовый */
-            border-radius: 50%;
-            cursor: pointer;
-            margin-top: -5px;          /* центрирование относительно тонкой линии */
-            border: none;
-        }
-        /* Ползунок для Firefox */
-        .volume-slider::-moz-range-thumb {
-            width: 12px;
-            height: 12px;
-            background: linear-gradient(135deg, #b77cff, #ff8c00);
-            border-radius: 50%;
-            cursor: pointer;
-            border: none;
-        }
-        /* Убираем стандартный outline */
-        .volume-slider:focus {
-            outline: none;
-        }
-        /* ---- Конец изменений ---- */
 
         .video-source {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            margin: 15px 0;
+            gap: 10px;
+            background: rgba(0,0,0,0.4);
+            padding: 8px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
         }
         .video-source input {
             flex: 2;
-            background: #0f172a;
-            border-color: #334155;
+            background: var(--color-gray-100);
+            border: none;
+            border-radius: 25px;
+            padding: 8px 15px;
+            color: white;
+            font-size: 14px;
+            outline: none;
         }
         .video-source button {
-            background: #3b82f6;
-            padding: 8px 18px;
-            border-radius: 30px;
-            color: white;
-        }
-        .video-source button#uploadFileBtn {
-            background: #22c55e;
-        }
-        .status-msg {
-            margin-top: 12px;
-            font-size: 13px;
-            color: #94a3b8;
-        }
-
-        /* ----- ЧАТ ----- */
-        .chat-messages {
-            height: 320px;
-            overflow-y: auto;
-            background: #0f172a;
-            border-radius: 20px;
-            padding: 12px;
-            margin: 15px 0;
-            border: 1px solid #334155;
-        }
-        .message {
-            margin: 10px 0;
-            border-radius: 16px;
-            padding: 8px 12px;
-            color: white;
-            font-family: monospace;
-            word-break: break-word;
-        }
-        .message-host {
-            background: linear-gradient(135deg, #ff8c00, #1a1a1a);
-            border-left: 4px solid #ffae42;
-        }
-        .message-guest {
-            background: linear-gradient(135deg, #8a2be2, #1a1a1a);
-            border-left: 4px solid #b77cff;
-        }
-        .message-system {
-            background: linear-gradient(135deg, #8a2be2, #ff8c00);
-            border-left: 4px solid #ffcc66;
-            font-style: italic;
-        }
-        .message-user {
-            font-weight: bold;
-            margin-right: 8px;
-            display: inline-block;
-            color: #b77cff;
-        }
-        .message-text { display: inline; }
-        .message-time {
-            font-size: 10px;
-            color: #ddd;
-            float: right;
-            margin-left: 12px;
-        }
-        .chat-input-area {
-            display: flex;
-            gap: 8px;
-            margin-top: 12px;
-        }
-        .chat-input-area input {
-            flex: 1;
-            background: #0f172a;
-        }
-        .chat-input-area button {
-            background: #3b82f6;
+            background: rgba(45, 12, 12, 0.6);
             border: none;
-            border-radius: 30px;
-            padding: 0 20px;
+            border-radius: 25px;
+            padding: 8px 18px;
             color: white;
+            font-size: 14px;
             cursor: pointer;
         }
-        .participant-host {
-            color: #ff8c00;
-            font-weight: bold;
+        .status-msg { font-size: 13px; color: #94a3b8; }
+
+        .participants-box, .chat-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 15px;
+            backdrop-filter: blur(4px);
         }
-        @media (max-width: 1440px) {
-            .fixed-screen { width: 100%; height: auto; min-height: 1024px; }
+        .chat-box { flex: 1; display: flex; flex-direction: column; }
+        .participants-list { list-style: none; padding: 0; margin: 10px 0 0; color: #b77cff; }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 10px;
+            margin: 10px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .message { border-radius: 12px; padding: 6px 10px; color: white; font-size: 13px; max-width: 80%; word-break: break-word; }
+        .message-host { background: linear-gradient(135deg, #ff8c00, #1a1a1a); align-self: flex-end; border-left: 3px solid #ffae42; }
+        .message-guest { background: linear-gradient(135deg, #8a2be2, #1a1a1a); align-self: flex-start; border-left: 3px solid #b77cff; }
+        .message-system { background: #334155; align-self: center; font-style: italic; font-size: 12px; }
+        .chat-input-area { display: flex; gap: 8px; }
+        .chat-input-area input {
+            flex: 1; background: var(--color-gray-100); border: none;
+            border-radius: 20px; padding: 8px 15px; color: white; outline: none;
+        }
+        .chat-input-area button {
+            background: rgba(45, 12, 12, 0.6); border: none;
+            border-radius: 20px; padding: 8px 20px; color: white; cursor: pointer;
         }
 
-        .right-column,
-        .right-column .participants-list,
-        .right-column .chat-messages,
-        .right-column .chat-input-area input,
-        .right-column .chat-input-area input::placeholder,
-        .right-column .message-text,
-        .right-column .message-time {
-            color: white !important;
-        }
-        .right-column .participant {
-            color: #b77cff !important;
-        }
-        .right-column .participant.host {
-            color: #ff8c00 !important;
+        @media (max-width: 500px) {
+            #menuContainer { width: 90%; }
+            .main-area { flex-direction: column; }
         }
     </style>
 </head>
 <body>
-<div class="fixed-screen">
-    <div id="app">
-        <!-- МЕНЮ -->
-        <div id="menuContainer" class="menu-container">
-            <h1>🎬 WatchTogether</h1>
-            <div class="row-buttons">
-                <span class="btn-create-main" id="showCreateFormBtn">✨ Создать комнату</span>
-                <span class="btn-join-main" id="showJoinFormBtn">🔑 Присоединиться</span>
-            </div>
-            <div id="joinForm" class="menu-form hidden">
-                <input type="text" id="joinRoomId" class="input-field" placeholder="ID комнаты (6 цифр)">
-                <input type="text" id="joinPassword" class="input-field" placeholder="Пароль">
-                <input type="text" id="joinUsername" class="input-field" placeholder="Ваше имя">
-                <div class="form-buttons">
-                    <button id="doJoinRoom" class="btn-primary">Присоединиться</button>
-                    <button id="backFromJoin" class="btn-secondary">Назад</button>
-                </div>
-            </div>
-            <div id="createForm" class="menu-form hidden">
-                <input type="text" id="createUsername" class="input-field" placeholder="Ваше имя (хост)">
-                <div class="form-buttons">
-                    <button id="doCreateRoom" class="btn-primary">Создать комнату</button>
-                    <button id="backFromCreate" class="btn-secondary">Назад</button>
-                </div>
-            </div>
-            <div id="menuInfo" class="info-text"></div>
+<div class="root">
+    <div class="background-layer">
+        <section class="gradient-background"></section>
+        <footer class="bottom-bar"></footer>
+    </div>
+
+    <!-- Главное меню -->
+    <div id="menuContainer">
+        <div class="logo-text">WatchTogether</div>
+        <div class="row-buttons" id="mainButtons">
+            <button class="btn-create-main" id="showCreateFormBtn">
+                <img class="btn-main-icon" alt="" src="./public/Group1.svg" />
+                <span>Создать комнату</span>
+            </button>
+            <button class="btn-join-main" id="showJoinFormBtn">
+                <img class="btn-main-icon" alt="" src="./public/Group.svg" />
+                <span>Присоединиться</span>
+            </button>
         </div>
 
-        <!-- КОМНАТА -->
-        <div id="roomContainer" class="room-container hidden">
-            <div class="left-column">
-                <div class="top-bar">
-                    <div class="left-group">
-                        <div class="top-bar-item">🏠 Комната: <strong id="roomIdDisplay">---</strong></div>
-                        <div class="top-bar-item" id="passwordLine" style="display: none;">
-                            🔑 Пароль: <strong id="roomPasswordDisplay"></strong>
-                        </div>
-                        <div class="top-bar-item">
-                            <button class="copy-link-btn" id="copyInviteLinkBtn" style="display: none;">Скопировать ссылку</button>
-                        </div>
-                    </div>
-                    <div class="right-group">
-                        <div class="top-bar-item">Роль: <span id="roleDisplay">---</span></div>
-                        <div class="top-bar-item">
-                            <button class="leave-btn" id="leaveRoomBtn">Покинуть сеанс</button>
-                        </div>
+        <!-- Форма создания комнаты -->
+        <div id="createForm" class="form-container hidden">
+            <div class="input-group">
+                <label class="input-label" for="createUsername">Ваше имя (хост)</label>
+                <input type="text" id="createUsername" class="input-field" placeholder="Введите ваше имя" required>
+            </div>
+            <div class="panel-buttons">
+                <button id="doCreateRoom" class="btn-panel primary">Создать</button>
+                <button id="backFromCreate" class="btn-panel secondary">Назад</button>
+            </div>
+        </div>
+
+        <!-- Форма присоединения -->
+        <div id="joinForm" class="form-container hidden">
+            <div class="input-group">
+                <label class="input-label" for="joinRoomId">ID комнаты (6 цифр)</label>
+                <input type="text" id="joinRoomId" class="input-field" placeholder="Введите 6-значный код" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required>
+            </div>
+            <div class="input-group">
+                <label class="input-label" for="joinPassword">Пароль</label>
+                <input type="password" id="joinPassword" class="input-field" placeholder="Пароль комнаты" required>
+            </div>
+            <div class="input-group">
+                <label class="input-label" for="joinUsername">Ваше имя</label>
+                <input type="text" id="joinUsername" class="input-field" placeholder="Как вас называть?" required>
+            </div>
+            <div class="panel-buttons">
+                <button id="doJoinRoom" class="btn-panel primary">Присоединиться</button>
+                <button id="backFromJoin" class="btn-panel secondary">Назад</button>
+            </div>
+        </div>
+        <div id="menuInfo" style="color:#f87171; margin-top:10px;"></div>
+    </div>
+
+    <!-- Экран комнаты -->
+    <div id="roomContainer" class="hidden">
+        <div class="top-bar">
+            <div class="left-group">
+                <div class="row-1">
+                    <div class="top-bar-item">Комната: <strong id="roomIdDisplay">---</strong></div>
+                    <div class="top-bar-item" id="passwordLine" style="display: none;">
+                        Пароль: <strong id="roomPasswordDisplay"></strong>
                     </div>
                 </div>
-                <button class="copy-room-btn" id="copyRoomAndPasswordBtn" style="display: none;">📋 Копировать (комната и пароль)</button>
+                <div class="row-2">
+                    <button class="btn-danger" id="copyRoomAndPasswordBtn" style="display: none;">Копировать комнату и пароль</button>
+                    <button class="btn-danger" id="copyInviteLinkBtn" style="display: none;">Копировать ссылку</button>
+                </div>
+            </div>
+            <div class="right-group">
+                <div class="top-bar-item">Роль: <span id="roleDisplay">---</span></div>
+                <button class="btn-danger" id="leaveRoomBtn">Покинуть сеанс</button>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <div class="left-column">
                 <div class="video-container" id="videoContainer">
                     <video id="mainVideo" preload="metadata"></video>
                 </div>
-                <div id="hostControlsPanel" class="player-controls">
+                <div id="hostControlsPanel" class="player-controls" style="display: flex;">
                     <button class="ctrl-btn" id="playPauseBtn">⏸️</button>
                     <button class="ctrl-btn" id="stopBtn">⏹️</button>
                     <button class="ctrl-btn" id="rewindBtn">⏪</button>
                     <button class="ctrl-btn" id="forwardBtn">⏩</button>
                     <div class="progress-container">
-                        <div class="progress-bar-bg" id="progressBarBg"><div class="progress-fill" id="progressFill"></div></div>
+                        <input type="range" id="progressSlider" class="custom-range progress-slider" min="0" max="100" value="0" step="0.1">
                         <div class="time-display" id="timeDisplay">00:00 / 00:00</div>
                     </div>
                     <div class="volume-wrap">
                         <button class="ctrl-btn" id="muteBtn">🔊</button>
-                        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.7">
+                        <input type="range" id="volumeSlider" class="custom-range volume-slider" min="0" max="1" step="0.01" value="0.7">
                     </div>
                 </div>
                 <div id="guestControlsPanel" class="player-controls" style="display: none;">
                     <div class="volume-wrap">
                         <button class="ctrl-btn" id="guestMuteBtn">🔊</button>
-                        <input type="range" id="guestVolumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.7">
+                        <input type="range" id="guestVolumeSlider" class="custom-range volume-slider" min="0" max="1" step="0.01" value="0.7">
                     </div>
                 </div>
-                <div id="hostControls" class="video-source">
+                <div id="hostControls" class="video-source" style="display: flex;">
                     <input type="text" id="videoUrlInput" placeholder="Ссылка на MP4 видео">
                     <button id="loadVideoBtn">По ссылке</button>
                     <input type="file" id="videoFileInput" accept="video/*" style="display: none;">
@@ -523,22 +521,23 @@
                 <div id="statusMessage" class="status-msg"></div>
             </div>
             <div class="right-column">
-                <ul>
-                    <li>👥 Участники: <span id="participantsCount">0</span></li>
-                    <li><div id="participantsList" style="margin-top: 8px;"></div></li>
-                    <li>💬 Чат:</li>
-                    <li>
-                        <div id="chatMessages" class="chat-messages"></div>
-                        <div class="chat-input-area">
-                            <input type="text" id="chatInput" placeholder="Сообщение...">
-                            <button id="sendChatBtn">➤</button>
-                        </div>
-                    </li>
-                </ul>
+                <div class="participants-box">
+                    <div>Участники: <span id="participantsCount">0</span></div>
+                    <ul class="participants-list" id="participantsList" style="margin-top:8px;"></ul>
+                </div>
+                <div class="chat-box">
+                    <div>Чат</div>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chatInput" placeholder="Сообщение...">
+                        <button id="sendChatBtn">➤</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
     (function(){
@@ -584,8 +583,7 @@
         const stopBtn = document.getElementById('stopBtn');
         const rewindBtn = document.getElementById('rewindBtn');
         const forwardBtn = document.getElementById('forwardBtn');
-        const progressBarBg = document.getElementById('progressBarBg');
-        const progressFill = document.getElementById('progressFill');
+        const progressSlider = document.getElementById('progressSlider');
         const timeDisplaySpan = document.getElementById('timeDisplay');
         const muteBtn = document.getElementById('muteBtn');
         const volumeSlider = document.getElementById('volumeSlider');
@@ -611,10 +609,18 @@
             const s = Math.floor(sec%60);
             return `${mins.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
         }
+        function updateSliderBg(slider) {
+            const val = parseFloat(slider.value);
+            const min = parseFloat(slider.min) || 0;
+            const max = parseFloat(slider.max) || 1;
+            const percent = ((val - min) / (max - min)) * 100;
+            slider.style.setProperty('--fill-percent', percent + '%');
+        }
         function updateProgress() {
             if(video && video.duration) {
-                const percent = (video.currentTime / video.duration)*100;
-                progressFill.style.width = `${percent}%`;
+                const percent = (video.currentTime / video.duration) * 100;
+                progressSlider.value = percent;
+                updateSliderBg(progressSlider);
                 timeDisplaySpan.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
             }
         }
@@ -725,11 +731,11 @@
                 hostControlsDiv.style.display = 'flex';
                 roleDisplaySpan.textContent = 'Хост';
                 if(currentRoomPassword) {
-                    passwordLine.style.display = 'flex';
+                    passwordLine.style.display = 'inline-flex';
                     roomPasswordSpan.textContent = currentRoomPassword;
                 }
-                copyInviteLinkBtn.style.display = 'inline-block';
-                if (copyRoomAndPasswordBtn) copyRoomAndPasswordBtn.style.display = 'inline-block';
+                copyInviteLinkBtn.style.display = 'inline-flex';
+                copyRoomAndPasswordBtn.style.display = 'inline-flex';
             } else {
                 hostControlsPanel.style.display = 'none';
                 guestControlsPanel.style.display = 'flex';
@@ -737,7 +743,7 @@
                 roleDisplaySpan.textContent = 'Гость';
                 passwordLine.style.display = 'none';
                 copyInviteLinkBtn.style.display = 'none';
-                if (copyRoomAndPasswordBtn) copyRoomAndPasswordBtn.style.display = 'none';
+                copyRoomAndPasswordBtn.style.display = 'none';
             }
         }
         function leaveRoom() {
@@ -748,6 +754,9 @@
             menuContainer.classList.add('hidden');
             roomContainer.classList.remove('hidden');
             updateUIForRole();
+            updateSliderBg(volumeSlider);
+            updateSliderBg(guestVolumeSlider);
+            updateSliderBg(progressSlider);
         }
         function initSocketAndJoin(roomId, password, username, isCreator) {
             if(socket) socket.disconnect();
@@ -833,15 +842,10 @@
 
             copyRoomAndPasswordBtn.onclick = () => {
                 if (currentRoomId && currentRoomPassword) {
-                    const textToCopy = `${currentRoomId}\n${currentRoomPassword}`;
-                    navigator.clipboard.writeText(textToCopy).then(() => setStatus('ID комнаты и пароль скопированы'));
-                } else if (currentRoomId) {
-                    navigator.clipboard.writeText(currentRoomId).then(() => setStatus('ID комнаты скопирован'));
-                } else if (currentRoomPassword) {
-                    navigator.clipboard.writeText(currentRoomPassword).then(() => setStatus('Пароль скопирован'));
+                    navigator.clipboard.writeText(`${currentRoomId}\n${currentRoomPassword}`)
+                        .then(() => setStatus('ID и пароль скопированы'));
                 }
             };
-
             copyInviteLinkBtn.onclick = () => {
                 if(currentRoomId && currentRoomPassword) {
                     const link = `${window.location.origin}?roomId=${currentRoomId}&password=${currentRoomPassword}`;
@@ -852,17 +856,18 @@
             stopBtn.onclick = () => { if(isHost && video) { video.pause(); video.currentTime=0; } };
             rewindBtn.onclick = () => { if(isHost && video) video.currentTime = Math.max(0, video.currentTime-10); };
             forwardBtn.onclick = () => { if(isHost && video) video.currentTime = Math.min(video.duration, video.currentTime+10); };
-            progressBarBg.onclick = (e) => {
-                if(isHost && video && video.duration) {
-                    const rect = progressBarBg.getBoundingClientRect();
-                    let percent = (e.clientX - rect.left) / rect.width;
-                    percent = Math.min(1, Math.max(0, percent));
-                    video.currentTime = percent * video.duration;
-                }
-            };
-            volumeSlider.oninput = () => { if(video) video.volume = volumeSlider.value; };
+
+            progressSlider.addEventListener('input', () => {
+                if(!video || !isHost || !video.duration) return;
+                const percent = parseFloat(progressSlider.value);
+                video.currentTime = (percent / 100) * video.duration;
+                updateSliderBg(progressSlider);
+                timeDisplaySpan.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+            });
+
+            volumeSlider.oninput = () => { if(video) { video.volume = volumeSlider.value; updateSliderBg(volumeSlider); } };
             muteBtn.onclick = () => { if(video) video.muted = !video.muted; };
-            guestVolumeSlider.oninput = () => { if(video) video.volume = guestVolumeSlider.value; };
+            guestVolumeSlider.oninput = () => { if(video) { video.volume = guestVolumeSlider.value; updateSliderBg(guestVolumeSlider); } };
             guestMuteBtn.onclick = () => { if(video) video.muted = !video.muted; };
             loadVideoBtn.onclick = () => loadVideoByUrl(videoUrlInput.value);
             uploadFileBtn.onclick = () => videoFileInput.click();
