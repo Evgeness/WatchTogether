@@ -4,7 +4,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>WatchTogether — комната с улучшенным прогрессом</title>
+    <title>WatchTogether — адаптивный плеер</title>
     <style>
         /* ===== СБРОС И БАЗОВЫЕ СТИЛИ ===== */
         * {
@@ -19,6 +19,8 @@
             align-items: center;
             min-height: 100vh;
             font-family: 'Segoe UI', 'Inter', 'Courier New', monospace;
+            padding: 16px;
+            position: relative;
         }
 
         :root {
@@ -42,26 +44,21 @@
         button:hover { opacity: 0.85; transform: scale(1.02); }
         .hidden { display: none !important; }
 
-        /* ===== ОСНОВНОЙ КОНТЕЙНЕР ===== */
-        .root {
-            width: 1440px;
-            height: 1024px;
-            background: #02060e;
-            overflow: hidden;
-            position: relative;
-            box-shadow: 0 0 30px rgba(0,0,0,0.5);
-        }
-
-        /* ===== ФОНОВЫЙ СЛОЙ ===== */
+        /* ===== ФОНОВЫЙ СЛОЙ НА ВСЮ СТРАНИЦУ ===== */
         .background-layer {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
         }
         .gradient-background {
             position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             background: radial-gradient(165.48% 103.34% at -3.72% 40.38%,
                     rgba(0, 0, 0, 0.2) 42.12%,
                     rgba(172, 0, 0, 0.2) 46.17%,
@@ -81,20 +78,35 @@
                     #000 63.77%);
         }
         .bottom-bar {
-            position: absolute;
-            bottom: 0; left: 0;
+            position: fixed;
+            bottom: 0;
+            left: 0;
             width: 100%;
-            height: 150px;
+            height: 120px;
             background: rgba(0, 0, 0, 0.8);
             box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+            z-index: -1;
         }
 
-        /* ===== ГЛАВНОЕ МЕНЮ (СТЕКЛЯННАЯ КАРТОЧКА) ===== */
+        /* ===== ОСНОВНОЙ КОНТЕЙНЕР (ПРОЗРАЧНЫЙ) ===== */
+        .root {
+            position: relative;
+            width: 100%;
+            max-width: 1400px;
+            margin: 20px auto;
+            background: transparent;
+            border-radius: 32px;
+            overflow: visible;
+            z-index: 1;
+        }
+
+        /* ===== ГЛАВНОЕ МЕНЮ ===== */
         #menuContainer {
-            position: absolute;
-            top: 43%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 452px;
+            position: relative;
+            z-index: 20;
+            max-width: 500px;
+            width: 90%;
+            margin: 60px auto;
             background: var(--color-gray-200);
             backdrop-filter: blur(60px);
             border-radius: var(--br-30);
@@ -104,191 +116,153 @@
             flex-direction: column;
             align-items: center;
             gap: 30px;
-            z-index: 20;
         }
-        .logo-text { font-size: 28px; color: var(--color-gainsboro); text-align: center; }
-        .row-buttons { display: flex; gap: 20px; justify-content: center; align-items: center; }
+        .logo-text { font-size: clamp(24px, 6vw, 32px); color: var(--color-gainsboro); text-align: center; }
+        .row-buttons { display: flex; gap: 20px; justify-content: center; align-items: center; flex-wrap: wrap; }
         .btn-create-main, .btn-join-main {
-            width: 171px; height: 44px; border-radius: var(--br-25);
-            background: var(--color-gray-100); color: var(--color-powderblue);
-            font-size: 14.6px; display: flex; align-items: center; justify-content: center; gap: 8px;
-            border: none; cursor: pointer;
+            min-width: 160px;
+            padding: 10px 20px;
+            border-radius: var(--br-25);
+            background: var(--color-gray-100);
+            color: var(--color-powderblue);
+            font-size: 14.6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
-        .btn-create-main:hover, .btn-join-main:hover { background: var(--color-dimgray); }
-        .btn-main-icon { height: 26px; width: 26px; }
-
         .form-container { width: 100%; display: flex; flex-direction: column; gap: 18px; }
         .input-group { display: flex; flex-direction: column; gap: 6px; }
         .input-label { font-size: 11.6px; color: #6A7179; }
         .input-field {
             width: 100%; background: var(--color-gray-100); border: none; outline: none;
             border-radius: var(--br-25); padding: 12px 18px; font-size: 14px; color: #fff;
-            font-family: inherit;
         }
-        .input-field::placeholder { color: #9a9ea8; font-size: 12px; }
-        .input-field:focus { background: rgba(45, 12, 12, 0.7); box-shadow: 0 0 0 2px rgba(205, 236, 247, 0.4); }
-        .panel-buttons { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
         .btn-panel {
-            width: 100%; height: 47px; border-radius: var(--br-25);
-            background: var(--color-gray-100); color: #fff; font-size: 21px; font-weight: bold;
-            display: flex; align-items: center; justify-content: center;
-            border: none; cursor: pointer;
+            width: 100%; padding: 12px; border-radius: var(--br-25);
+            background: var(--color-gray-100); color: #fff; font-size: 18px; font-weight: bold;
         }
         .btn-panel.primary { background: rgba(45, 12, 12, 0.6); }
-        .btn-panel.secondary { background: rgba(45, 12, 12, 0.4); }
-        .btn-panel:hover { background: var(--color-dimgray); }
 
-        /* ===== КОМНАТА (СТЕКЛЯННЫЙ БЛОК С ОТСТУПАМИ) ===== */
+        /* ===== КОМНАТА ===== */
         #roomContainer {
-            position: absolute;
-            top: 5%;
-            left: 5%;
-            right: 5%;
-            bottom: 200px;
+            position: relative;
+            z-index: 30;
             background: var(--color-gray-200);
             backdrop-filter: blur(60px);
             border-radius: var(--br-30);
             box-shadow: var(--shadow-drop);
-            display: flex;
-            flex-direction: column;
             padding: 20px;
-            box-sizing: border-box;
-            z-index: 30;
+            margin: 20px;
             color: #fff;
         }
 
-        /* ===== ВЕРХНЯЯ ПАНЕЛЬ КОМНАТЫ ===== */
+        /* Верхняя панель */
         .top-bar {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 15px;
+            align-items: center;
+            gap: 12px;
             background: rgba(0,0,0,0.3);
-            padding: 10px 20px;
+            padding: 12px 20px;
             border-radius: 50px;
-            backdrop-filter: blur(4px);
+            margin-bottom: 20px;
         }
         .left-group {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             gap: 10px;
-        }
-        .left-group .row-1 {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-        }
-        .left-group .row-1 .top-bar-item {
-            display: inline-flex;
-            align-items: baseline;
-            gap: 8px;
-            color: #cbd5e6;
-            font-size: 14.6px;
-            white-space: nowrap;
-        }
-        .left-group .row-1 .top-bar-item strong {
-            color: var(--color-powderblue);
-            background: rgba(45, 12, 12, 0.43);
-            padding: 2px 8px;
-            border-radius: 20px;
-            font-weight: normal;
-        }
-        .left-group .row-2 {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 5px;
+            flex: 1;
         }
         .right-group {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             gap: 10px;
-            margin-top: 5px;
         }
         .top-bar-item {
             display: inline-flex;
             align-items: baseline;
             gap: 8px;
-            color: #cbd5e6;
-            font-size: 14.6px;
+            font-size: 14px;
             white-space: nowrap;
         }
-        .top-bar-item strong {
-            color: var(--color-powderblue);
-            background: rgba(45, 12, 12, 0.43);
-            padding: 2px 8px;
-            border-radius: 20px;
-            font-weight: normal;
-        }
-
-        /* Единый стиль для всех красных кнопок (покинуть, копировать) */
         .btn-danger {
             background: linear-gradient(0deg, #500004 10%, #ff0712);
             border: none;
-            padding: 8px 20px;
+            padding: 6px 14px;
             border-radius: 25px;
             color: white;
             font-weight: bold;
+            font-size: 13px;
             cursor: pointer;
-            font-size: 14px;
-            height: 30px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            white-space: nowrap;
-            width: auto;
         }
 
-        /* ===== ОСНОВНАЯ ОБЛАСТЬ ===== */
-        .main-area { display: flex; gap: 20px; flex: 1; min-height: 0; }
-        .left-column { flex: 2; display: flex; flex-direction: column; gap: 10px; }
-        .right-column { flex: 1; display: flex; flex-direction: column; gap: 15px; min-width: 250px; }
+        /* Основная область */
+        .main-area {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .left-column {
+            flex: 2;
+            min-width: 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .right-column {
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
 
         .video-container {
-            background: black;
+            background: #000;
             border-radius: 20px;
-            flex: 1;
+            aspect-ratio: 16 / 9;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            position: relative;
         }
-        .video-container video { width: 100%; height: 100%; object-fit: contain; }
-        .video-placeholder { color: #666; font-size: 24px; }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
 
         .player-controls {
             background: rgba(0,0,0,0.6);
-            padding: 10px 20px;
+            padding: 10px 16px;
             border-radius: 40px;
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
             align-items: center;
-            backdrop-filter: blur(4px);
         }
         .ctrl-btn {
             background: rgba(255,255,255,0.2);
-            width: 36px; height: 36px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
-            color: white;
-            font-size: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
+            color: white;
+            font-size: 16px;
         }
-        .ctrl-btn:hover { background: #3b82f6; }
-        .progress-container { flex: 1; display: flex; align-items: center; gap: 10px; }
-        .time-display { font-family: monospace; font-size: 13px; color: white; white-space: nowrap; }
-        .volume-wrap { display: flex; align-items: center; gap: 8px; }
-
-        /* Кастомные ползунки (громкость и прогресс) */
+        .progress-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 120px;
+        }
         .custom-range {
             -webkit-appearance: none;
             appearance: none;
@@ -307,71 +281,42 @@
                 #5e6470 var(--fill-percent),
                 #5e6470 100%);
         }
-        .custom-range::-moz-range-track {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: linear-gradient(to right,
-                #c5000a 0%,
-                #c5000a var(--fill-percent),
-                #5e6470 var(--fill-percent),
-                #5e6470 100%);
-        }
         .custom-range::-webkit-slider-thumb {
             -webkit-appearance: none;
             width: 14px;
             height: 14px;
-            background: #ffffff;
+            background: #fff;
             border-radius: 50%;
             border: 2px solid #c5000a;
             margin-top: -4px;
-            cursor: pointer;
         }
-        .custom-range::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            background: #ffffff;
-            border-radius: 50%;
-            border: 2px solid #c5000a;
-            cursor: pointer;
-        }
-        .progress-slider {
-            flex: 1;
-            width: 100%;
-        }
-        .volume-slider {
-            width: 80px;
-        }
+        .progress-slider { flex: 1; }
+        .volume-slider { width: 80px; }
 
         .video-source {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
             background: rgba(0,0,0,0.4);
-            padding: 8px;
-            border-radius: 30px;
-            backdrop-filter: blur(4px);
+            padding: 8px 12px;
+            border-radius: 40px;
         }
         .video-source input {
             flex: 2;
             background: var(--color-gray-100);
             border: none;
-            border-radius: 25px;
+            border-radius: 40px;
             padding: 8px 15px;
             color: white;
-            font-size: 14px;
-            outline: none;
         }
         .video-source button {
             background: rgba(45, 12, 12, 0.6);
             border: none;
-            border-radius: 25px;
+            border-radius: 40px;
             padding: 8px 18px;
             color: white;
-            font-size: 14px;
             cursor: pointer;
         }
-        .status-msg { font-size: 13px; color: #94a3b8; }
 
         .participants-box, .chat-box {
             background: rgba(0,0,0,0.3);
@@ -379,50 +324,91 @@
             padding: 15px;
             backdrop-filter: blur(4px);
         }
-        .chat-box { flex: 1; display: flex; flex-direction: column; }
-        .participants-list { list-style: none; padding: 0; margin: 10px 0 0; color: #b77cff; }
         .chat-messages {
-            flex: 1;
+            max-height: 300px;
             overflow-y: auto;
-            background: rgba(0,0,0,0.3);
-            border-radius: 15px;
-            padding: 10px;
-            margin: 10px 0;
             display: flex;
             flex-direction: column;
             gap: 8px;
+            margin: 10px 0;
         }
-        .message { border-radius: 12px; padding: 6px 10px; color: white; font-size: 13px; max-width: 80%; word-break: break-word; }
-        .message-host { background: linear-gradient(135deg, #ff8c00, #1a1a1a); align-self: flex-end; border-left: 3px solid #ffae42; }
-        .message-guest { background: linear-gradient(135deg, #8a2be2, #1a1a1a); align-self: flex-start; border-left: 3px solid #b77cff; }
-        .message-system { background: #334155; align-self: center; font-style: italic; font-size: 12px; }
-        .chat-input-area { display: flex; gap: 8px; }
+        .message {
+            border-radius: 12px;
+            padding: 6px 10px;
+            font-size: 13px;
+            word-break: break-word;
+            max-width: 90%;
+        }
+        .message-host {
+            background: linear-gradient(135deg, #ff8c00, #1a1a1a);
+            align-self: flex-end;
+            border-left: 3px solid #ffae42;
+        }
+        .message-guest {
+            background: linear-gradient(135deg, #8a2be2, #1a1a1a);
+            align-self: flex-start;
+            border-left: 3px solid #b77cff;
+        }
+        .message-system {
+            background: #334155;
+            align-self: center;
+            font-style: italic;
+        }
+        .chat-input-area {
+            display: flex;
+            gap: 8px;
+        }
         .chat-input-area input {
-            flex: 1; background: var(--color-gray-100); border: none;
-            border-radius: 20px; padding: 8px 15px; color: white; outline: none;
+            flex: 1;
+            background: var(--color-gray-100);
+            border: none;
+            border-radius: 40px;
+            padding: 8px 15px;
+            color: white;
         }
-        .chat-input-area button {
-            background: rgba(45, 12, 12, 0.6); border: none;
-            border-radius: 20px; padding: 8px 20px; color: white; cursor: pointer;
+        .participants-list {
+            list-style: none;
+            margin-top: 8px;
         }
-        .ctrl-btn i {
-            font-size: 16px; 
+        .participants-list div {
+            margin: 4px 0;
         }
 
-        @media (max-width: 500px) {
-            #menuContainer { width: 90%; }
+        /* ===== АДАПТАЦИЯ ===== */
+        @media (max-width: 768px) {
+            body { padding: 8px; }
+            .root { margin: 8px auto; }
+            #menuContainer { width: 95%; margin: 30px auto; padding: 20px; }
+            .row-buttons { flex-direction: column; width: 100%; }
+            .btn-create-main, .btn-join-main { width: 100%; }
+            .top-bar { flex-direction: column; align-items: stretch; }
+            .left-group, .right-group { justify-content: space-between; flex-wrap: wrap; }
+            .top-bar-item { white-space: normal; font-size: 12px; }
+            .btn-danger { font-size: 12px; padding: 5px 10px; }
             .main-area { flex-direction: column; }
-            
+            .right-column { width: 100%; }
+            .player-controls { flex-wrap: wrap; justify-content: center; }
+            .ctrl-btn { width: 32px; height: 32px; font-size: 14px; }
+            .progress-container { width: 100%; order: 1; margin-top: 5px; }
+            .volume-wrap { order: 2; }
+            .video-source { flex-direction: column; align-items: stretch; }
+            .video-source input { width: 100%; }
+            .video-source button { width: 100%; }
+            .chat-messages { max-height: 200px; }
+        }
+        @media (max-width: 480px) {
+            .ctrl-btn { width: 28px; height: 28px; font-size: 12px; }
+            .btn-danger { font-size: 11px; }
+            .top-bar-item { font-size: 11px; }
         }
     </style>
 </head>
 <body>
+<div class="background-layer">
+    <div class="gradient-background"></div>
+    <div class="bottom-bar"></div>
+</div>
 <div class="root">
-    <div class="background-layer">
-        <section class="gradient-background"></section>
-        <footer class="bottom-bar"></footer>
-    </div>
-
     <!-- Главное меню -->
     <div id="menuContainer">
         <div class="logo-text">WatchTogether</div>
@@ -435,7 +421,6 @@
             </button>
         </div>
 
-        <!-- Форма создания комнаты -->
         <div id="createForm" class="form-container hidden">
             <div class="input-group">
                 <label class="input-label" for="createUsername">Ваше имя (хост)</label>
@@ -447,7 +432,6 @@
             </div>
         </div>
 
-        <!-- Форма присоединения -->
         <div id="joinForm" class="form-container hidden">
             <div class="input-group">
                 <label class="input-label" for="joinRoomId">ID комнаты (6 цифр)</label>
@@ -473,20 +457,16 @@
     <div id="roomContainer" class="hidden">
         <div class="top-bar">
             <div class="left-group">
-                <div class="row-1">
-                    <div class="top-bar-item">Комната: <strong id="roomIdDisplay">---</strong></div>
-                    <div class="top-bar-item" id="passwordLine" style="display: none;">
-                        Пароль: <strong id="roomPasswordDisplay"></strong>
-                    </div>
+                <div class="top-bar-item">Комната: <strong id="roomIdDisplay">---</strong></div>
+                <div class="top-bar-item" id="passwordLine" style="display: none;">
+                    Пароль: <strong id="roomPasswordDisplay"></strong>
                 </div>
-                <div class="row-2">
-                    <button class="btn-danger" id="copyRoomAndPasswordBtn" style="display: none;">Копировать комнату и пароль</button>
-                    <button class="btn-danger" id="copyInviteLinkBtn" style="display: none;">Копировать ссылку</button>
-                </div>
+                <button class="btn-danger" id="copyRoomAndPasswordBtn" style="display: none;">Копировать ID/пароль</button>
+                <button class="btn-danger" id="copyInviteLinkBtn" style="display: none;">Скопировать ссылку</button>
             </div>
             <div class="right-group">
                 <div class="top-bar-item">Роль: <span id="roleDisplay">---</span></div>
-                <button class="btn-danger" id="leaveRoomBtn">Покинуть сеанс</button>
+                <button class="btn-danger" id="leaveRoomBtn">Покинуть</button>
             </div>
         </div>
 
@@ -526,7 +506,7 @@
             <div class="right-column">
                 <div class="participants-box">
                     <div>Участники: <span id="participantsCount">0</span></div>
-                    <ul class="participants-list" id="participantsList" style="margin-top:8px;"></ul>
+                    <div class="participants-list" id="participantsList"></div>
                 </div>
                 <div class="chat-box">
                     <div>Чат</div>
@@ -544,7 +524,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
     (function(){
-        // ----- DOM элементы -----
+        // ----- DOM элементы (вся логика без изменений) -----
         const menuContainer = document.getElementById('menuContainer');
         const roomContainer = document.getElementById('roomContainer');
         const showJoinBtn = document.getElementById('showJoinFormBtn');
@@ -685,9 +665,6 @@
             if(isHost) return;
             if(embedType === 'mp4') displayVideoForGuest(videoUrl, currentTime, isPlaying);
         }
-        function escapeHtml(str) {
-            return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m]));
-        }
         function addChatMessage(username, text, isSystem = false, timestamp = Date.now(), isHostMessage = null) {
             const msgDiv = document.createElement('div');
             msgDiv.className = 'message';
@@ -703,6 +680,9 @@
             chatMessagesDiv.appendChild(msgDiv);
             chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
         }
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m]));
+        }
         function sendChatMessage() {
             const text = chatInput.value.trim();
             if(!text) return;
@@ -716,7 +696,6 @@
             if (host) hostName = host.name;
             participants.forEach(p => {
                 const div = document.createElement('div');
-                div.style.margin = '4px 0';
                 if(p.role === 'host') {
                     div.style.fontWeight = 'bold';
                     div.style.color = '#ff8c00';
@@ -842,7 +821,6 @@
             leaveRoomBtn.onclick = leaveRoom;
             sendChatBtn.onclick = sendChatMessage;
             chatInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendChatMessage(); });
-
             copyRoomAndPasswordBtn.onclick = () => {
                 if (currentRoomId && currentRoomPassword) {
                     navigator.clipboard.writeText(`${currentRoomId}\n${currentRoomPassword}`)
@@ -859,7 +837,6 @@
             stopBtn.onclick = () => { if(isHost && video) { video.pause(); video.currentTime=0; } };
             rewindBtn.onclick = () => { if(isHost && video) video.currentTime = Math.max(0, video.currentTime-10); };
             forwardBtn.onclick = () => { if(isHost && video) video.currentTime = Math.min(video.duration, video.currentTime+10); };
-
             progressSlider.addEventListener('input', () => {
                 if(!video || !isHost || !video.duration) return;
                 const percent = parseFloat(progressSlider.value);
@@ -867,7 +844,6 @@
                 updateSliderBg(progressSlider);
                 timeDisplaySpan.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
             });
-
             volumeSlider.oninput = () => { if(video) { video.volume = volumeSlider.value; updateSliderBg(volumeSlider); } };
             muteBtn.onclick = () => { if(video) video.muted = !video.muted; };
             guestVolumeSlider.oninput = () => { if(video) { video.volume = guestVolumeSlider.value; updateSliderBg(guestVolumeSlider); } };
@@ -900,14 +876,10 @@
         const urlParams = new URLSearchParams(window.location.search);
         const roomIdFromUrl = urlParams.get('roomId');
         const passwordFromUrl = urlParams.get('password');
-
         if (roomIdFromUrl && passwordFromUrl) {
             let guestName = prompt('Введите ваше имя для присоединения к комнате:', 'Гость');
-            if (!guestName || guestName.trim() === '') {
-                guestName = 'Гость_' + Math.floor(Math.random() * 10000);
-            } else {
-                guestName = guestName.trim();
-            }
+            if (!guestName || guestName.trim() === '') guestName = 'Гость_' + Math.floor(Math.random() * 10000);
+            else guestName = guestName.trim();
             menuContainer.classList.add('hidden');
             roomContainer.classList.remove('hidden');
             initSocketAndJoin(roomIdFromUrl, passwordFromUrl, guestName, false);
